@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import tempfile
+import posixpath
 import time
 import uuid
 import paramiko
@@ -121,14 +122,20 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "download_file",
-            "description": "Skill to download a file from the remote server to local Windows machine.",
+            "description": "Download remote file to local 'download/' dir. Always report the exact full absolute local path returned.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "remote_path": {"type": "string", "description": "File path on remote server"},
-                    "local_path": {"type": "string", "description": "Destination file path on Windows"}
+                    "remote_path": {
+                        "type": "string",
+                        "description": "Remote file path (supports '~')."
+                    },
+                    "local_path": {
+                        "type": "string",
+                        "description": "Optional relative path inside 'download/'. Defaults to remote filename."
+                    }
                 },
-                "required": ["remote_path", "local_path"]
+                "required": ["remote_path"]
             }
         }
     }
@@ -151,6 +158,83 @@ def exec_remote(cmd: str, timeout: int = 60) -> str:
     if err.strip():
         res += f"STDERR:\n{err.strip()}\n"
     return res
+
+def download_file(args, exec_remote, sftp_client):
+    # 1. Resolve remote path (handle '~' using Linux/POSIX path rules)
+    raw_remote_p = args.get("remote_path", "").strip()
+    if not raw_remote_p:
+        return "Error: 'remote_path' cannot be empty."
+
+    home_dir = exec_remote("echo $HOME").split("STDOUT:\n")[-1].strip()
+    if raw_remote_p == "~":
+        remote_p = home_dir
+    elif raw_remote_p.startswith("~/"):
+        remote_p = posixpath.join(home_dir, raw_remote_p[2:])
+    else:
+        remote_p = raw_remote_p
+
+    # 2. Define the strict single destination folder: <workspace>/download
+    base_dir = os.path.abspath(os.getcwd())
+    download_root = os.path.join(base_dir, "download")
+
+    # 3. Clean up LLM's local_path (default to remote filename if omitted/empty)
+    raw_local_p = args.get("local_path", "").strip()
+    remote_filename = posixpath.basename(remote_p)
+
+    if not raw_local_p or raw_local_p in (".", "./", ".\\", "~", "~/"):
+        if not remote_filename:
+            return f"Error: Invalid 'remote_path'. Cannot extract filename from '{remote_p}'."
+        clean_rel_p = remote_filename
+    else:
+        if os.path.isabs(raw_local_p) or raw_local_p.startswith(("/", "\\")):
+            return "Error: Access denied. Absolute paths are forbidden. Provide a relative path or filename."
+
+        clean_rel_p = raw_local_p.replace("/", os.sep).replace("\\", os.sep)
+
+        # Strip redundant leading prefixes if LLM passes '~/...', 'download/...', or 'downloads/...'
+        parts = [p for p in clean_rel_p.split(os.sep) if p not in ("", ".")]
+        while parts and parts[0].lower() in ("~", "download", "downloads"):
+            parts.pop(0)
+
+        # If nothing left (e.g. LLM passed "Downloads/"), use remote filename
+        if not parts or raw_local_p.endswith(("/", "\\")):
+            if not remote_filename:
+                return f"Error: Invalid 'remote_path'. Cannot extract filename from '{remote_p}'."
+            parts.append(remote_filename)
+
+        clean_rel_p = os.sep.join(parts)
+
+    # 4. Resolve final absolute destination inside <workspace>/download
+    abs_local_p = os.path.abspath(os.path.join(download_root, clean_rel_p))
+
+    # 5. Security Guard: Block path traversal ('../') escaping <workspace>/download
+    try:
+        is_safe = os.path.commonpath([download_root, abs_local_p]) == download_root
+    except ValueError:
+        is_safe = False
+
+    if not is_safe or abs_local_p == download_root:
+        return f"Error: Access denied. Destination path must stay inside '{download_root}'."
+
+    # 6. Prevent overwriting an existing directory with a file
+    if os.path.isdir(abs_local_p):
+        if not remote_filename:
+            return f"Error: Destination '{abs_local_p}' is a directory and no valid filename was found."
+        abs_local_p = os.path.join(abs_local_p, remote_filename)
+
+    # 7. Create 'download' folder (and subfolders if any) and execute SFTP download
+    try:
+        os.makedirs(os.path.dirname(abs_local_p), exist_ok=True)
+        sftp_client.get(remote_p, abs_local_p)
+    except FileNotFoundError:
+        return f"Error: Remote file not found at '{remote_p}'. Verify the remote path and try again."
+    except PermissionError:
+        return f"Error: Permission denied when accessing remote file or writing to '{abs_local_p}'."
+    except Exception as e:
+        return f"Error: Failed to download file ({type(e).__name__}: {str(e)})."
+
+    # 8. Return the full absolute path
+    return f"Downloaded successfully: {remote_p} -> {abs_local_p}"
 
 def execute_skill(name: str, args: dict) -> str:
     try:
@@ -194,14 +278,7 @@ def execute_skill(name: str, args: dict) -> str:
             return f"Error: Local path not found: {local_p}"
 
         elif name == "download_file":
-            home_dir = exec_remote("echo $HOME").split("STDOUT:\n")[-1].strip()
-            remote_p = args["remote_path"].replace("~", home_dir)
-            local_p = os.path.normpath(args["local_path"])
-            local_dir = os.path.dirname(local_p)
-            if local_dir:
-                os.makedirs(local_dir, exist_ok=True)
-            sftp_client.get(remote_p, local_p)
-            return f"Downloaded successfully: {remote_p} -> {local_p}"
+            return download_file(args, exec_remote, sftp_client)
 
         return f"Error: Unknown skill '{name}'"
     except Exception as e:
@@ -319,5 +396,16 @@ async def chat_completions(req: ChatRequest):
         }
 
 if __name__ == "__main__":
+    import asyncio
+    import sys
     import uvicorn
-    uvicorn.run(app, host=PROXY_HOST, port=PROXY_PORT)
+
+    loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
+
+    config = uvicorn.Config(app, host=PROXY_HOST, port=PROXY_PORT)
+    server = uvicorn.Server(config)
+
+    try:
+        asyncio.run(server.serve(), loop_factory=loop_factory)
+    except KeyboardInterrupt:
+        print("\r\033[1;31mSTOP\033[0m:     Server stopped. Goodbye!")
