@@ -745,6 +745,13 @@
             border:1.5px solid var(--line); border-radius:6px;
             padding:1px 6px; font-size:.87em;
         }
+        /* code nằm TRONG pre = khối mã thật — reset mọi style inline-code:
+           fence thụt lề vào <li> làm rule "li code" bôi vàng cả khối lệnh,
+           chữ lệnh xanh cyan trên nền vàng gần như không đọc được */
+        .md-rendered pre code{
+            background:transparent; color:inherit;
+            border:none; border-radius:0; padding:0; font-size:inherit;
+        }
         /* bảng màu highlight trên nền mực */
         .hljs-string,.hljs-doctag,.hljs-attr{ color:#FFD35C; }
         .hljs-keyword,.hljs-selector-tag{ color:#FF6A45; font-weight:700; }
