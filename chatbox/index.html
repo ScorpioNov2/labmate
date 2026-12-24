@@ -521,7 +521,26 @@
         .md-rendered ul,.md-rendered ol{ padding-left:23px; margin:.45em 0; }
         .md-rendered li{ margin-bottom:4px; }
         .md-rendered strong{ color:var(--ink); font-weight:700; }
-        .md-rendered a{ color:var(--blue); text-decoration:underline; text-decoration-thickness:2px; }
+        /* Link kiểu "băng dính": chữ màu son, gạch chân nét đứt,
+           hover quét vàng — khớp theme thay vì xanh mặc định trình duyệt */
+        .md-rendered a{
+            color:var(--brand);
+            font-weight:600;
+            text-decoration:none;
+            border-bottom:2px dashed var(--brand);
+            padding-bottom:1px;
+            border-radius:3px;
+            overflow-wrap:anywhere;          /* URL dài không tràn bong bóng */
+            transition:background .14s, border-color .14s, color .14s;
+        }
+        .md-rendered a:visited{ color:var(--brand); border-bottom-color:var(--brand); }
+        .md-rendered a:hover{
+            background:var(--sun);
+            color:var(--ink);
+            border-bottom-color:var(--ink);
+            border-bottom-style:solid;
+        }
+        .md-rendered a:active{ background:var(--note); }
         .md-rendered blockquote{
             margin:10px 0; padding:4px 14px;
             border-left:4px solid var(--brand);
@@ -1091,7 +1110,13 @@ async function copyText(text){
 function hlSafeAll(root){
     if (!hasHljs) return;
     root.querySelectorAll('pre code').forEach(el => {
-        try { hljs.highlightElement(el); } catch(e){}
+        try {
+            const m = el.className.match(/language-([a-z0-9+#.-]+)/i);
+            const lang = m ? m[1].toLowerCase() : '';
+            /* chỉ highlight khi ngôn ngữ thật sự được đăng ký —
+               không auto-detect, không tô khối text thuần */
+            if (lang && hljs.getLanguage(lang)) hljs.highlightElement(el);
+        } catch(e){}
     });
 }
 const ICON_CHECK = '<polyline points="20 6 9 17 4 12"/>';
@@ -1108,7 +1133,12 @@ function setIcon(btn, icoId, inlinePaths){
 ══════════════════════════════════════════ */
 function codeCard(lang, code){
     const id = 'pb-code-' + (++codeSeq);
-    return `<div class="code-wrap"><div class="code-header"><span class="code-lang">${escH(lang || 'text')}</span><button type="button" class="code-copy" data-copy="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_COPY}</svg><span data-t="copy">${escH(t('copy'))}</span></button></div><pre><code id="${id}">${escH(code == null ? '' : String(code))}</code></pre></div>`;
+    /* gắn class language-<slug> để highlight.js dùng đúng ngôn ngữ của fence;
+     không có class này nó auto-detect — đoán sai (perl/css...) và tô màu
+     rời rạc các ký tự Latin lẫn trong chữ tiếng Việt */
+    const slug = String(lang || '').toLowerCase().replace(/[^a-z0-9+#.-]/g, '');
+    const cls  = (slug && slug !== 'text' && slug !== 'plaintext') ? ' class="language-' + slug + '"' : '';
+    return `<div class="code-wrap"><div class="code-header"><span class="code-lang">${escH(lang || 'text')}</span><button type="button" class="code-copy" data-copy="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_COPY}</svg><span data-t="copy">${escH(t('copy'))}</span></button></div><pre><code id="${id}"${cls}>${escH(code == null ? '' : String(code))}</code></pre></div>`;
 }
 
 /* marked v12+: renderer.code nhận token {text, lang};
@@ -1185,6 +1215,19 @@ function poorSanitize(html){
         .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
         .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
 }
+
+/* DOMPurify mặc định bỏ thuộc tính target (đã kiểm chứng) —
+   móc hook ép mọi link trong nội dung chat mở tab mới, an toàn */
+if (hasPurify){
+    try {
+        DOMPurify.addHook('afterSanitizeAttributes', function(node){
+            if (node.tagName === 'A' && node.getAttribute('href')){
+                node.setAttribute('target', '_blank');
+                node.setAttribute('rel', 'noopener noreferrer');
+            }
+        });
+    } catch(e){}
+}
 function renderMD(src){
     if (src == null || src === '') return '';
     let html = '';
@@ -1195,7 +1238,7 @@ function renderMD(src){
         html = miniMarkdown(src);
     }
     if (hasPurify){
-        try { return DOMPurify.sanitize(html); } catch(e){ return poorSanitize(html); }
+        try { return DOMPurify.sanitize(html, { ADD_ATTR: ['target', 'rel'] }); } catch(e){ return poorSanitize(html); }
     }
     return poorSanitize(html);
 }
