@@ -212,8 +212,14 @@
         #new-chat-btn:hover{ transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--shadow); }
         #new-chat-btn:active{ transform:translate(3px,3px); box-shadow:0 0 0 var(--shadow); }
 
-        #chat-list{ flex:1; overflow-y:auto; padding:10px 12px 14px; scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
+        #chat-list{ flex:1; overflow-y:auto; padding:10px 12px 14px; }
+        /* KHÔNG đặt scrollbar-width/scrollbar-color trực tiếp: từ Chromium 121,
+           2 thuộc tính chuẩn này OVERRIDE toàn bộ ::-webkit-scrollbar và vẽ lại
+           scrollbar kiểu Windows (thumb tròn + nút ▲▼) — đúng lỗi v3. */
         #chat-list::-webkit-scrollbar{ width:5px; }
+        #chat-list::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+        #chat-list::-webkit-scrollbar-track{ background:transparent; }
+        #chat-list::-webkit-scrollbar-corner{ background:transparent; }
         #chat-list::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
         .empty-list{
             padding:14px 10px; font-size:12.5px; color:var(--ink-soft);
@@ -314,10 +320,27 @@
         #chat-wrapper{ flex:1; display:flex; overflow:hidden; position:relative; min-height:0; }
         #chat-col{ width:100%; max-width:940px; display:flex; min-width:0; position:relative; margin:0 auto; }
 
-        #chat-container{ flex:1; overflow-y:auto; padding:26px 24px 20px; min-width:0; scroll-behavior:auto; scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
+        #chat-container{ flex:1; overflow-y:auto; padding:26px 24px 20px; min-width:0; scroll-behavior:auto; }
+        /* NGUYÊN NHÂN lỗi "tròn + 2 tam giác" khi nâng v2 → v3: v3 thêm
+           scrollbar-width:thin + scrollbar-color vào đây. Từ Chromium 121, các
+           thuộc tính chuẩn đó được đặt thì ::-webkit-scrollbar bị bỏ qua hoàn
+           toàn, scrollbar được vẽ kiểu Windows: thumb bo tròn + 2 nút ▲▼ ở 2 đầu
+           track. Đã xoá để Chromium dùng lại ::-webkit-scrollbar vuông như v2
+           (ẩn nút ▲▼ làm chắc chắn cho các bản Chromium/WebKit cũ). */
         #chat-container::-webkit-scrollbar{ width:6px; }
-        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); }
+        #chat-container::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+        #chat-container::-webkit-scrollbar-track{ background:transparent; }
+        #chat-container::-webkit-scrollbar-corner{ background:transparent; }
+        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
         #chat-container::-webkit-scrollbar-thumb:hover{ background:var(--ink); }
+
+        /* Firefox fallback — chỉ trình duyệt KHÔNG hiểu ::-webkit-scrollbar
+           (Firefox) mới nhận scrollbar-* chuẩn qua điều kiện @supports này;
+           Chromium/WebKit bỏ qua khối nên giữ nguyên thanh vuông mảnh như v2. */
+        @supports not selector(::-webkit-scrollbar){
+            #chat-list, #chat-container, #user-input{ scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
+            .md-rendered pre{ scrollbar-width:thin; scrollbar-color:#4A4437 transparent; }
+        }
 
         /* ═══ SCROLL RAIL (huy hiệu kim cương) ═══ */
         /* .rail-dot KHÔNG được có transform: phần tử con (tooltip cũ) sẽ bị
@@ -592,14 +615,14 @@
             margin:0;
             font-family:var(--font-mono);
             font-size:13.2px; line-height:1.55;
-            /* Firefox */
-            scrollbar-width:thin;
-            scrollbar-color:#4A4437 transparent;
         }
-        /* thanh cuộn ngang kiểu theme mực — vuông như bản trước, không bo góc */
+        /* thanh cuộn ngang kiểu theme mực — vuông như bản trước, không bo góc,
+           ẩn nút ◀ ▶ Chromium tự vẽ ở 2 đầu track code */
         .md-rendered pre::-webkit-scrollbar{ height:9px; }
+        .md-rendered pre::-webkit-scrollbar-button{ display:none; width:0; height:0; }
         .md-rendered pre::-webkit-scrollbar-track{ background:transparent; }
-        .md-rendered pre::-webkit-scrollbar-thumb{ background:#4A4437; }
+        .md-rendered pre::-webkit-scrollbar-corner{ background:transparent; }
+        .md-rendered pre::-webkit-scrollbar-thumb{ background:#4A4437; border-radius:0; }
         .md-rendered pre::-webkit-scrollbar-thumb:hover{ background:var(--sun); }
         .md-rendered code{ font-family:var(--font-mono); }
         .md-rendered p code,.md-rendered li code,.md-rendered h1 code,.md-rendered h2 code,.md-rendered h3 code,.md-rendered td code{
@@ -696,7 +719,10 @@
             line-height:1.5; overflow-y:auto;
         }
         #user-input::-webkit-scrollbar{ width:4px; }
-        #user-input::-webkit-scrollbar-thumb{ background:var(--ink-soft); }
+        #user-input::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+        #user-input::-webkit-scrollbar-track{ background:transparent; }
+        #user-input::-webkit-scrollbar-corner{ background:transparent; }
+        #user-input::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
         #user-input::placeholder{ color:var(--ink-soft); }
 
         #send-btn{
