@@ -587,7 +587,7 @@
 
         /* ═══ KHỐI <details> — thẻ gập kiểu paper ═══ */
         /* Server trung gian đẩy tool-call dạng <details><summary>Skill:…
-           (kèm emoji 🛠) + Args + khối kết quả. Thẻ được dựng lại theo ngôn
+           + Args + khối kết quả. Thẻ được dựng lại theo ngôn
            ngữ design sổ nháp: khung giấy + đầu thẻ paper2 + mũi tên vẽ tay. */
         .md-rendered details{
             margin:12px 0;
@@ -1672,7 +1672,7 @@ function restoreDetails(root, snaps){
 /* ══════════════════════════════════════════
    TRANG TRÍ KHỐI <details> (tool-call)
    Server trung gian đẩy các khối:
-     <details><summary>🛠 Skill: run_ssh</summary>
+     <details><summary>Skill: run_ssh</summary>
      Args: `{"command": …}` + fence kết quả ```text
    Vẽ thành thẻ công cụ paper: icon + chip loại + tên mono +
    chip exit code, hộp LỆNH giấy note vàng, nhãn KẾT QUẢ trên
@@ -1686,21 +1686,13 @@ function tdNorm(s){
 }
 /* nhận diện summary tool-call → {kind, name}; không phải thì null */
 function tdParseSummary(txt){
-    let s = String(txt || '').replace(/\s+/g, ' ').trim();
-    if (!s) return null;
-    /* emoji/biểu tượng dẫn đầu (🛠 ⚙ 🔧…) — sẽ thay bằng icon theme */
-    const lead = s.match(/^[^\p{L}\p{N}]+/u);
-    let hasIcon = false;
-    if (lead){
-        hasIcon = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u.test(lead[0]);
-        s = s.slice(lead[0].length).trim();
-    }
+    const s = String(txt || '').replace(/\s+/g, ' ').trim();
     if (!s) return null;
     const m = s.match(/^([\p{L}\p{N}][\p{L}\p{N} _.-]{0,23})\s*[:：]\s*(.+)$/u);
-    if (m && (TOOL_KINDS.includes(tdNorm(m[1])) || hasIcon))
+    if (m && TOOL_KINDS.includes(tdNorm(m[1])))
         return { kind: m[1].trim(), name: m[2].trim() };
-    /* "🛠 run_ssh" hoặc "run_ssh" — không có "Loại:" nhưng rõ là tool */
-    if (hasIcon || /^(run|exec|call|use)[_-][\w.-]+$/.test(s)) return { kind: '', name: s };
+    /* "run_ssh" — không có "Loại:" nhưng rõ là tool */
+    if (/^(run|exec|call|use)[_-][\w.-]+$/.test(s)) return { kind: '', name: s };
     return null;
 }
 function decorateDetails(root){
