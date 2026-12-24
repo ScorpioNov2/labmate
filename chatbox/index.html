@@ -223,14 +223,15 @@
         .chat-list-item{
             display:flex; align-items:stretch; gap:6px;
             padding:9px 10px;
-            border:2px solid transparent;
+            background:var(--paper);        /* mọi mục đều có nền giấy */
+            border:2px solid var(--paper);  /* giữ chỗ 2px, tan vào nền */
             border-radius:10px;
             cursor:pointer;
             color:var(--ink);
             margin-bottom:6px;
             transition: background .15s, border-color .15s, box-shadow .15s, transform .12s;
         }
-        .chat-list-item:hover{ background:var(--paper); border-color:var(--line); }
+        .chat-list-item:hover{ border-color:var(--line); box-shadow:2px 2px 0 var(--shadow); }
         .chat-list-item.active{
             background:var(--sun); border-color:var(--line);
             box-shadow:3px 3px 0 var(--shadow); color:var(--note-ink);
@@ -315,7 +316,7 @@
 
         #chat-container{ flex:1; overflow-y:auto; padding:26px 24px 20px; min-width:0; scroll-behavior:auto; scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
         #chat-container::-webkit-scrollbar{ width:6px; }
-        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:3px; }
+        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); }
         #chat-container::-webkit-scrollbar-thumb:hover{ background:var(--ink); }
 
         /* ═══ SCROLL RAIL (huy hiệu kim cương) ═══ */
@@ -595,14 +596,10 @@
             scrollbar-width:thin;
             scrollbar-color:#4A4437 transparent;
         }
-        /* thanh cuộn ngang kiểu theme mực — không còn mặc định trình duyệt */
+        /* thanh cuộn ngang kiểu theme mực — vuông như bản trước, không bo góc */
         .md-rendered pre::-webkit-scrollbar{ height:9px; }
         .md-rendered pre::-webkit-scrollbar-track{ background:transparent; }
-        .md-rendered pre::-webkit-scrollbar-thumb{
-            background:#4A4437;
-            border-radius:5px;
-            border:2px solid var(--code-bg);
-        }
+        .md-rendered pre::-webkit-scrollbar-thumb{ background:#4A4437; }
         .md-rendered pre::-webkit-scrollbar-thumb:hover{ background:var(--sun); }
         .md-rendered code{ font-family:var(--font-mono); }
         .md-rendered p code,.md-rendered li code,.md-rendered h1 code,.md-rendered h2 code,.md-rendered h3 code,.md-rendered td code{
