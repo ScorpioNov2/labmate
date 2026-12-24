@@ -212,7 +212,7 @@
         #new-chat-btn:hover{ transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--shadow); }
         #new-chat-btn:active{ transform:translate(3px,3px); box-shadow:0 0 0 var(--shadow); }
 
-        #chat-list{ flex:1; overflow-y:auto; padding:10px 12px 14px; }
+        #chat-list{ flex:1; overflow-y:auto; padding:10px 12px 14px; scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
         #chat-list::-webkit-scrollbar{ width:5px; }
         #chat-list::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
         .empty-list{
@@ -308,12 +308,15 @@
         #lang-btn{ width:auto; padding:0 9px; font-size:12px; font-weight:700; letter-spacing:.05em; }
 
         /* ═══ KHUNG CHAT ═══ */
-        #chat-wrapper{ flex:1; display:flex; justify-content:center; overflow:hidden; position:relative; min-height:0; }
-        #chat-col{ width:100%; max-width:940px; display:flex; min-width:0; position:relative; }
+        /* rail là con của wrapper (không nằm trong cột 940px) để ghim sát
+           lề phải trên màn rộng; cột chat vẫn căn giữa bằng margin auto */
+        #chat-wrapper{ flex:1; display:flex; overflow:hidden; position:relative; min-height:0; }
+        #chat-col{ width:100%; max-width:940px; display:flex; min-width:0; position:relative; margin:0 auto; }
 
-        #chat-container{ flex:1; overflow-y:auto; padding:26px 24px 20px; min-width:0; scroll-behavior:auto; }
+        #chat-container{ flex:1; overflow-y:auto; padding:26px 24px 20px; min-width:0; scroll-behavior:auto; scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
         #chat-container::-webkit-scrollbar{ width:6px; }
-        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); }
+        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:3px; }
+        #chat-container::-webkit-scrollbar-thumb:hover{ background:var(--ink); }
 
         /* ═══ SCROLL RAIL (huy hiệu kim cương) ═══ */
         /* .rail-dot KHÔNG được có transform: phần tử con (tooltip cũ) sẽ bị
@@ -588,7 +591,19 @@
             margin:0;
             font-family:var(--font-mono);
             font-size:13.2px; line-height:1.55;
+            /* Firefox */
+            scrollbar-width:thin;
+            scrollbar-color:#4A4437 transparent;
         }
+        /* thanh cuộn ngang kiểu theme mực — không còn mặc định trình duyệt */
+        .md-rendered pre::-webkit-scrollbar{ height:9px; }
+        .md-rendered pre::-webkit-scrollbar-track{ background:transparent; }
+        .md-rendered pre::-webkit-scrollbar-thumb{
+            background:#4A4437;
+            border-radius:5px;
+            border:2px solid var(--code-bg);
+        }
+        .md-rendered pre::-webkit-scrollbar-thumb:hover{ background:var(--sun); }
         .md-rendered code{ font-family:var(--font-mono); }
         .md-rendered p code,.md-rendered li code,.md-rendered h1 code,.md-rendered h2 code,.md-rendered h3 code,.md-rendered td code{
             background:var(--sun); color:var(--note-ink);
@@ -715,7 +730,7 @@
 
         /* ═══ NÚT XUỐNG CUỐI ═══ */
         #go-bottom{
-            position:absolute; bottom:14px; right:42px;
+            position:absolute; bottom:14px; right:38px;
             width:42px; height:42px; border-radius:50%;
             background:var(--paper);
             border:2.5px solid var(--line);
@@ -839,7 +854,7 @@
             #chat-container{ padding:18px 14px 16px; }
             #input-area{ padding:10px 12px 12px; }
             #scroll-rail{ width:18px; }
-            #go-bottom{ right:26px; }
+            #go-bottom{ right:30px; }
         }
 
         @media (prefers-reduced-motion: reduce){
@@ -916,11 +931,11 @@
                     <p data-t="greet_sub">Ghi câu hỏi vào sổ nháp và gửi cho Paperbot.</p>
                 </div>
             </div>
-            <div id="scroll-rail"></div>
-            <button id="go-bottom" aria-label="Xuống cuối">
-                <svg class="ico"><use href="#ico-down"/></svg>
-            </button>
         </div>
+        <div id="scroll-rail"></div>
+        <button id="go-bottom" aria-label="Xuống cuối">
+            <svg class="ico"><use href="#ico-down"/></svg>
+        </button>
     </div>
 
     <div id="input-area">
