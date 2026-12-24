@@ -1293,10 +1293,7 @@ if (hasPurify){
 }
 function renderMD(src){
     if (src == null || src === '') return '';
-    /* marked nuốt "\$" → "$" khiến dollar-literal lẫn với công thức.
-       Thay tạm bằng ký tự private-use (⊥ mọi tokenizer $),
-       renderMathAll sẽ đổi lại thành $ thật sau khi render công thức. */
-    src = String(src).replace(/\\\$/g, '\uE000');
+    src = mdProtect(String(src));
     let html = '';
     if (hasMarked){
         try { html = marked.parse(String(src)); }
@@ -1320,11 +1317,47 @@ function renderMD(src){
 const hasKatex = typeof katex !== 'undefined' && typeof katex.renderToString === 'function';
 const KTX_SKIP_TAGS = { PRE:1, CODE:1, SCRIPT:1, STYLE:1, TEXTAREA:1 };
 
+/* Placeholder private-use thay cho cặp escape toán học — marked nuốt
+   dấu \ của escape (\$→$, \(→(, \\→\) nên phải đổi trước khi parse:
+   \uE000=\$  \uE001=\(  \uE002=\)  \uE003=\[  \uE004=\]  \uE005=\\ */
+function mdProtect(src){
+    /* vùng code (fence ``` và inline `…`) giữ nguyên từng ký tự */
+    const re = /```[\s\S]*?(?:```|$)|`+[^`\n]+`+/g;
+    let last = 0, out = '', m;
+    const esc = s => s
+        .replace(/\\\\/g, '\uE005')
+        .replace(/\\\$/g, '\uE000')
+        .replace(/\\\(/g, '\uE001')
+        .replace(/\\\)/g, '\uE002')
+        .replace(/\\\[/g, '\uE003')
+        .replace(/\\\]/g, '\uE004');
+    while ((m = re.exec(src))){
+        out += esc(src.slice(last, m.index)) + m[0];
+        last = m.index + m[0].length;
+    }
+    return out + esc(src.slice(last));
+}
+/* placeholder → ký tự hiển thị; raw=true thì y hệt như đã gõ */
+function ktxRestore(s, raw){
+    const map = raw
+        ? [ [/\uE000/g, '\\$'], [/\uE005/g, '\\\\'] ]
+        : [ [/\uE000/g, '$'],    [/\uE005/g, '\\']    ];
+    let r = String(s);
+    map.forEach(p => { r = r.replace(p[0], p[1]); });
+    return r
+        .replace(/\uE001/g, '\\(').replace(/\uE002/g, '\\)')
+        .replace(/\uE003/g, '\\[').replace(/\uE004/g, '\\]');
+}
+
 function ktxRender(tex, display){
     if (!hasKatex) return null;
     try {
-        /* placeholder \$ bên trong công thức → \$ chuẩn của KaTeX */
-        tex = String(tex).replace(/\uE000/g, '\\$');
+        /* placeholder bên trong công thức → LaTeX tương ứng */
+        tex = String(tex)
+            .replace(/\uE000/g, '\\$')
+            .replace(/\uE001/g, '(').replace(/\uE002/g, ')')
+            .replace(/\uE003/g, '[').replace(/\uE004/g, ']')
+            .replace(/\uE005/g, '\\\\');
         return katex.renderToString(tex, {
             displayMode: !!display,
             throwOnError: false,
@@ -1333,19 +1366,39 @@ function ktxRender(tex, display){
         });
     } catch(e){ return null; }
 }
-/* Tách chuỗi: $$…$$ (display) rồi $…$ (inline).
-   Chống lùng tiền: nội dung rỗng / có \n / bắt đầu–kết thúc
-   bằng khoảng trắng đều bị bỏ qua; \$ là dấu $ literal. */
+/* Tách chuỗi: \[…\] $$…$$ (display), \(…\) $…$ (inline).
+   Chống lùng tiền ($): nội dung rỗng / có \n / bắt đầu–kết thúc
+   bằng khoảng trắng đều bị bỏ qua. */
 function ktxSplit(txt){
     const out = [];
     let buf = '', i = 0;
     const flush = () => { if (buf){ out.push({ text: buf }); buf = ''; } };
     while (i < txt.length){
+        /* \[…\] — display */
+        if (txt.startsWith('\uE003', i)){
+            const end = txt.indexOf('\uE004', i + 1);
+            if (end > -1){
+                flush();
+                out.push({ math: txt.slice(i + 1, end), display: true, open: '\\[', close: '\\]' });
+                i = end + 1;
+                continue;
+            }
+        }
+        /* \(…\) — inline */
+        if (txt.startsWith('\uE001', i)){
+            const end = txt.indexOf('\uE002', i + 1);
+            if (end > -1){
+                flush();
+                out.push({ math: txt.slice(i + 1, end), display: false, open: '\\(', close: '\\)' });
+                i = end + 1;
+                continue;
+            }
+        }
         if (txt.startsWith('$$', i)){
             const end = txt.indexOf('$$', i + 2);
             if (end > -1){
                 flush();
-                out.push({ math: txt.slice(i + 2, end), display: true });
+                out.push({ math: txt.slice(i + 2, end), display: true, open: '$$', close: '$$' });
                 i = end + 2;
                 continue;
             }
@@ -1357,7 +1410,7 @@ function ktxSplit(txt){
             const inner = close > -1 ? txt.slice(i + 1, close) : '';
             if (inner && !/[\n]/.test(inner) && !/^\s|\s$/.test(inner)){
                 flush();
-                out.push({ math: inner, display: false });
+                out.push({ math: inner, display: false, open: '$', close: '$' });
                 i = close + 1;
                 continue;
             }
@@ -1373,16 +1426,16 @@ function ktxReplaceNode(node){
     if (parts.length === 1 && parts[0].text !== undefined) return;   /* không có công thức */
     const frag = document.createDocumentFragment();
     parts.forEach(p => {
-        if (p.text !== undefined){ frag.appendChild(document.createTextNode(p.text)); return; }
+        if (p.text !== undefined){ frag.appendChild(document.createTextNode(ktxRestore(p.text))); return; }
         const span = document.createElement('span');
         const html = ktxRender(p.math, p.display);
         if (html){
             span.className = p.display ? 'ktx-block' : 'ktx-inline';
             span.innerHTML = html;
         } else {
-            /* offline / công thức lỗi — giữ nguyên văn cho dễ đọc */
+            /* offline / công thức lỗi — giữ nguyên văn như đã gõ */
             span.className = 'ktx-raw';
-            span.textContent = (p.display ? '$$' + p.math + '$$' : '$' + p.math + '$');
+            span.textContent = p.open + ktxRestore(p.math, true) + p.close;
         }
         frag.appendChild(span);
     });
@@ -1405,19 +1458,18 @@ function renderMathAll(root){
                         if (p.classList && (p.classList.contains('ktx-block') || p.classList.contains('ktx-inline') || p.classList.contains('ktx-raw'))) return NodeFilter.FILTER_REJECT;
                         p = p.parentElement;
                     }
-                    return n.nodeValue.indexOf('$') === -1 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+                    return /[$\uE001\uE003]/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
                 }
             });
             const nodes = [];
             while (walker.nextNode()) nodes.push(walker.currentNode);
             nodes.forEach(ktxReplaceNode);
         }
-        /* pass 2 — đổi placeholder \$ thành $ thật (mọi text-node,
-           kể cả trong code — ở đó không có công thức nào cả) */
+        /* pass 2 — đổi placeholder còn sót (kể cả trong code) về ký tự thật */
         const fixer = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
         const fixNodes = [];
-        while (fixer.nextNode()) if (fixer.currentNode.nodeValue.indexOf('\uE000') > -1) fixNodes.push(fixer.currentNode);
-        fixNodes.forEach(n => { n.nodeValue = n.nodeValue.replace(/\uE000/g, '$'); });
+        while (fixer.nextNode()) if (/[\uE000-\uE005]/.test(fixer.currentNode.nodeValue)) fixNodes.push(fixer.currentNode);
+        fixNodes.forEach(n => { n.nodeValue = ktxRestore(n.nodeValue); });
     });
 }
 
