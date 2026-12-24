@@ -83,6 +83,9 @@
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
             <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
         </symbol>
+        <symbol id="ico-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 6 9.5 12 4 18"/><line x1="12.5" y1="18" x2="20" y2="18"/>
+        </symbol>
     </svg>
 
     <style>
@@ -581,6 +584,97 @@
         .md-rendered th,.md-rendered td{ border:2px solid var(--line); padding:7px 11px; }
         .md-rendered th{ background:var(--sun); color:var(--note-ink); font-weight:700; }
         .md-rendered img{ max-width:100%; border:2.5px solid var(--line); border-radius:10px; box-shadow:3px 3px 0 var(--shadow); }
+
+        /* ═══ KHỐI <details> — thẻ gập kiểu paper ═══ */
+        /* Server trung gian đẩy tool-call dạng <details><summary>Skill:…
+           (kèm emoji 🛠) + Args + khối kết quả. Thẻ được dựng lại theo ngôn
+           ngữ design sổ nháp: khung giấy + đầu thẻ paper2 + mũi tên vẽ tay. */
+        .md-rendered details{
+            margin:12px 0;
+            background:var(--paper);
+            border:2.5px solid var(--line);
+            border-radius:12px;
+            box-shadow:4px 4px 0 var(--shadow);
+            overflow:hidden;
+        }
+        .md-rendered details:first-child{ margin-top:0; }
+        .md-rendered summary{
+            display:flex; align-items:center; gap:8px;
+            min-height:37px;
+            padding:7px 12px;
+            background:var(--paper2);
+            border-bottom:2px solid transparent;
+            cursor:pointer; user-select:none;
+            list-style:none;
+            font-weight:600; font-size:13.5px;
+            color:var(--ink);
+            transition:background .15s;
+        }
+        .md-rendered summary::-webkit-details-marker{ display:none; }
+        .md-rendered summary:hover{ background:rgba(38,32,26,.055); }
+        body.dark .md-rendered summary:hover{ background:rgba(0,0,0,.24); }
+        .md-rendered details[open] summary{ border-bottom-color:var(--line); }
+        /* mũi tên gập/mở — vẽ bằng 2 cạnh border: ▶ khi gập, ∨ khi mở */
+        .md-rendered summary::after{
+            content:''; margin-left:auto; flex-shrink:0;
+            width:8px; height:8px;
+            border-right:2.5px solid var(--ink-soft);
+            border-bottom:2.5px solid var(--ink-soft);
+            transform:rotate(-45deg);
+            transition:transform .2s;
+        }
+        .md-rendered details[open] summary::after{ transform:rotate(45deg); }
+        /* thân khối — đệm canh lề đồng bộ với summary */
+        .md-rendered .dt-body{ padding:12px 13px; }
+        .md-rendered .dt-body > :first-child{ margin-top:0; }
+        .md-rendered .dt-body > :last-child{ margin-bottom:0; }
+        .md-rendered details .code-wrap{ margin:10px 0; }
+
+        /* biến thể CÔNG CỤ — icon + chip loại + tên mono + chip exit */
+        .dt-tool > summary{ font-weight:400; font-size:13px; }
+        .dt-tool > summary > svg.ico{ width:15px; height:15px; color:var(--ink-soft); flex-shrink:0; }
+        .td-kind{
+            background:var(--sun); color:var(--note-ink);
+            border:2px solid var(--line); border-radius:7px;
+            padding:2px 8px;
+            font-family:var(--font-mono); font-size:10px; font-weight:700;
+            text-transform:uppercase; letter-spacing:.08em;
+            flex-shrink:0;
+        }
+        .td-name{
+            font-family:var(--font-mono); font-size:12.5px; font-weight:600;
+            min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+        }
+        .td-exit{
+            margin-left:auto; flex-shrink:0;
+            font-family:var(--font-mono); font-size:10.5px; font-weight:600;
+            padding:2px 8px; border:2px solid; border-radius:7px; letter-spacing:.02em;
+        }
+        /* có chip exit rồi thì mũi tên không cần đẩy hết sang phải nữa */
+        .dt-tool:has(.td-exit) > summary::after{ margin-left:0; }
+        .td-exit.ok{ color:var(--ok); border-color:var(--ok); background:rgba(23,138,76,.09); }
+        .td-exit.bad{ color:var(--danger); border-color:var(--danger); background:rgba(215,38,61,.09); }
+
+        /* hộp LỆNH — giấy note vàng dán trong thẻ */
+        .td-sec-label{
+            font-family:var(--font-hand); font-size:17.5px; font-weight:700;
+            color:var(--ink-soft); margin-bottom:5px;
+            width:max-content; transform:rotate(-.5deg);
+        }
+        .td-cmd-box{
+            background:var(--note); color:var(--note-ink);
+            border:2px solid var(--line); border-radius:9px;
+            box-shadow:2px 2px 0 var(--shadow);
+            padding:8px 11px;
+            font-family:var(--font-mono); font-size:12.4px; line-height:1.55;
+            white-space:pre-wrap; overflow-wrap:anywhere;
+        }
+        .td-prompt{ opacity:.55; margin-right:7px; user-select:none; }
+        .td-extra{
+            margin-top:6px; font-family:var(--font-mono); font-size:11px;
+            color:var(--ink-soft); line-height:1.5;
+            white-space:pre-wrap; overflow-wrap:anywhere;
+        }
 
         /* ═══ KHỐI MÃ — bảng mực ═══ */
         .code-wrap{ position:relative; margin:12px 0; border:2.5px solid var(--line); border-radius:12px; box-shadow:4px 4px 0 var(--shadow); overflow:hidden; }
@@ -1085,6 +1179,8 @@ const T = {
     err_stop   : ['Đã dừng tạo phản hồi','Generation stopped','Генерация остановлена'],
     err_connect: ['Lỗi kết nối','Connection error','Ошибка подключения'],
     think_label: ['Bản nháp · suy nghĩ','Draft · thinking','Черновик · размышления'],
+    cmd_label : ['Lệnh','Command','Команда'],
+    out_label : ['Kết quả','Result','Результат'],
     think_on_t : ['Đã bật suy nghĩ','Thinking enabled','Мышление включено'],
     think_off_t: ['Đã tắt suy nghĩ','Thinking disabled','Мышление выключено'],
     no_chats   : ['Chưa có chat nào','No chats yet','Чатов пока нет'],
@@ -1546,15 +1642,21 @@ function splitBlocks(src){
     push();
     return out;
 }
-/* chụp trạng thái open của các <details> trong 1 khối —
-   key = thứ tự + nội dung summary (chống lệch khi khối đuôi dài thêm) */
+/* chụp & trả lại trạng thái open của các <details> trong 1 khối —
+   key ổn định: ưu tiên sumKey do decorator gắn (văn bản GỐC của
+   summary) nên không đổi khi chip exit code xuất hiện muộn giữa
+   2 lần vẽ lại khối đuôi đang stream */
+function detailKey(d, s){
+    if (d.dataset.sumKey) return d.dataset.sumKey;
+    return s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+}
 function snapDetails(root){
     const list = root.querySelectorAll('details');
     if (!list.length) return null;
     const snaps = [];
     list.forEach((d, i) => {
         const s = d.querySelector('summary');
-        snaps.push({ i, open: d.open, key: s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : '' });
+        snaps.push({ i, open: d.open, key: detailKey(d, s) });
     });
     return snaps;
 }
@@ -1563,8 +1665,112 @@ function restoreDetails(root, snaps){
     root.querySelectorAll('details').forEach((d, i) => {
         if (i >= snaps.length) return;
         const s = d.querySelector('summary');
-        const key = s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
-        if (snaps[i].key === key) d.open = snaps[i].open;
+        if (snaps[i].key === detailKey(d, s)) d.open = snaps[i].open;
+    });
+}
+
+/* ══════════════════════════════════════════
+   TRANG TRÍ KHỐI <details> (tool-call)
+   Server trung gian đẩy các khối:
+     <details><summary>🛠 Skill: run_ssh</summary>
+     Args: `{"command": …}` + fence kết quả ```text
+   Vẽ thành thẻ công cụ paper: icon + chip loại + tên mono +
+   chip exit code, hộp LỆNH giấy note vàng, nhãn KẾT QUẢ trên
+   khối mã. KHÔNG đụng thuộc tính open — người dùng đang mở
+   khối nào thì giữ nguyên, trạng thái xem là bất khả xâm phạm.
+══════════════════════════════════════════ */
+const TOOL_KINDS = ['skill','tool','cmd','command','run','exec','execute','lenh','cong cu','function','ham','script','api','bash','shell','ssh','terminal','python','agent'];
+const TOOL_CMD_KEYS = ['command','cmd','script','code'];
+function tdNorm(s){
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+/* nhận diện summary tool-call → {kind, name}; không phải thì null */
+function tdParseSummary(txt){
+    let s = String(txt || '').replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    /* emoji/biểu tượng dẫn đầu (🛠 ⚙ 🔧…) — sẽ thay bằng icon theme */
+    const lead = s.match(/^[^\p{L}\p{N}]+/u);
+    let hasIcon = false;
+    if (lead){
+        hasIcon = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u.test(lead[0]);
+        s = s.slice(lead[0].length).trim();
+    }
+    if (!s) return null;
+    const m = s.match(/^([\p{L}\p{N}][\p{L}\p{N} _.-]{0,23})\s*[:：]\s*(.+)$/u);
+    if (m && (TOOL_KINDS.includes(tdNorm(m[1])) || hasIcon))
+        return { kind: m[1].trim(), name: m[2].trim() };
+    /* "🛠 run_ssh" hoặc "run_ssh" — không có "Loại:" nhưng rõ là tool */
+    if (hasIcon || /^(run|exec|call|use)[_-][\w.-]+$/.test(s)) return { kind: '', name: s };
+    return null;
+}
+function decorateDetails(root){
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('details').forEach(dt => {
+        /* gom mọi node sau summary vào 1 .dt-body để canh lề thẳng hàng
+           (đặt trước — details thiếu <summary> vẫn được đệm nội dung) */
+        let body = Array.from(dt.children).find(c => c.classList && c.classList.contains('dt-body'));
+        if (!body){
+            const sum0 = dt.querySelector('summary');
+            body = document.createElement('div');
+            body.className = 'dt-body';
+            Array.from(dt.childNodes).forEach(n => { if (n !== sum0) body.appendChild(n); });
+            dt.appendChild(body);
+        }
+        const sum = dt.querySelector('summary');
+        if (!sum) return;
+        /* chốt key = văn bản gốc của summary TRƯỚC khi vẽ lại */
+        if (!dt.dataset.sumKey) dt.dataset.sumKey = sum.textContent.replace(/\s+/g, ' ').trim().slice(0, 120);
+        const meta = tdParseSummary(dt.dataset.sumKey);
+        if (!meta) return;                     /* details thường — vẫn ăn style thẻ paper */
+        dt.classList.add('dt-tool');
+        /* chip exit code — quét trong thân khối */
+        const em = body.textContent.match(/exit\s*(?:code|status)?\s*[:=]\s*(-?\d+)/i);
+        const exitHtml = em
+            ? `<span class="td-exit ${parseInt(em[1], 10) === 0 ? 'ok' : 'bad'}">exit ${escH(em[1])}</span>`
+            : '';
+        sum.innerHTML = `${svgUse('ico-tool')}${meta.kind ? `<span class="td-kind">${escH(meta.kind)}</span>` : ''}<span class="td-name">${escH(meta.name)}</span>${exitHtml}`;
+        /* Args: `{"command": …}` → hộp LỆNH giấy note vàng */
+        if (!body.querySelector('.td-cmd-box')){
+            for (const p of Array.from(body.children)){
+                if (p.tagName !== 'P') continue;
+                const pm = p.textContent.match(/^\s*(args|tham\s*số|parameters?)\s*[:：]\s*/i);
+                if (!pm) continue;
+                const codeEl = p.querySelector('code');
+                const raw = codeEl ? codeEl.textContent : p.textContent.slice(pm[0].length).trim();
+                let cmd = '', extra = [], fromCmdKey = false;
+                try {
+                    const j = JSON.parse(raw);
+                    if (j && typeof j === 'object' && !Array.isArray(j)){
+                        Object.keys(j).forEach(k => {
+                            const v = j[k];
+                            if (TOOL_CMD_KEYS.includes(k) && !cmd){
+                                cmd = String(v);
+                                fromCmdKey = (k === 'command' || k === 'cmd');
+                            } else {
+                                extra.push(k + ': ' + (typeof v === 'string' ? v : JSON.stringify(v)));
+                            }
+                        });
+                    }
+                } catch(e){}
+                if (!cmd) cmd = raw;
+                if (cmd){
+                    const sec = document.createElement('div');
+                    sec.className = 'td-sec';
+                    sec.innerHTML = `<div class="td-sec-label" data-t="cmd_label">${escH(t('cmd_label'))}</div><div class="td-cmd-box"><code>${fromCmdKey ? '<span class="td-prompt">$</span>' : ''}${escH(cmd)}</code></div>${extra.length ? `<div class="td-extra">${escH(extra.join('\n'))}</div>` : ''}`;
+                    p.replaceWith(sec);
+                }
+                break;
+            }
+        }
+        /* khối mã đầu tiên trong thẻ = khối KẾT QUẢ — thay nhãn TEXT nhạt */
+        const outCard = Array.from(body.children).find(c => c.classList && c.classList.contains('code-wrap'));
+        if (outCard){
+            const langEl = outCard.querySelector('.code-lang');
+            if (langEl && /^(text|plaintext|output|result|stdout)$/i.test(langEl.textContent.trim())){
+                langEl.textContent = t('out_label');
+                langEl.dataset.t = 'out_label';   /* đổi ngôn ngữ là nhãn tự theo */
+            }
+        }
     });
 }
 
@@ -1830,7 +2036,7 @@ function updateRail(){
         const bubble = msg.querySelector('.msg-bubble');
         if (bubble){
             const clone = bubble.cloneNode(true);
-            clone.querySelectorAll('.code-header,.thumb-strip,.doc-chips,.thinking-block').forEach(n => n.remove());
+            clone.querySelectorAll('.code-header,.thumb-strip,.doc-chips,.thinking-block,.dt-body').forEach(n => n.remove());
             const txt = (clone.textContent || '').replace(/\s+/g, ' ').trim();
             preview = txt.slice(0, 150);
             if (txt.length > 150) preview += '…';
@@ -1967,6 +2173,7 @@ function addAIMsg(content, thinking){
         <div class="msg-actions"><button type="button" class="act-btn">${svgUse('ico-copy')}<span data-t="copy_all">${escH(t('copy_all'))}</span></button></div>`;
     d.querySelector('.act-btn').addEventListener('click', ev => cpMsgBtn(ev.currentTarget, content, 'copy_all'));
     chatBox.appendChild(d);
+    decorateDetails(d);
     hlSafeAll(d);
     renderMathAll(d);
     updateRail();
@@ -2219,6 +2426,7 @@ async function send(){
             const snaps = snapDetails(el);            /* khối đuôi: chụp trạng thái <details> */
             segSigs[i] = seg;
             el.innerHTML = renderMD(seg);
+            decorateDetails(el);                      /* thẻ công cụ paper + giữ key ổn định */
             restoreDetails(el, snaps);                /* vẽ xong → trả lại đúng mở/tắt */
         });
     }
