@@ -1492,6 +1492,83 @@ function splitTags(raw){
 }
 
 /* ══════════════════════════════════════════
+   CHIA KHỐI STREAM + GIỮ TRẠNG THÁI <details>
+   Server trung gian đẩy dữ liệu về liên tục: mỗi chunk về
+   nếu vẽ lại (innerHTML) cả tin nhắn thì mọi khối <details>
+   đang mở bị gập lại và khung nhìn bị giật. Giải pháp:
+   1) splitBlocks — cắt nội dung thành khối top-level
+      (đoạn văn, <details>…</details>, fence ```, công thức
+      $$…$$). Dòng trống chỉ là ranh giới khi KHÔNG nằm
+      trong fence / trong <details> / trong $$…$$.
+   2) Khối đã trọn vẹn được "đóng băng": node DOM giữ
+      nguyên, không vẽ lại → mở/tắt <details>, vùng đang
+      chọn, vị trí cuộn… không bao giờ bị reset.
+   3) Khối đuôi (đang stream) có vẽ lại thì cũng
+      snapshot/restore trạng thái open của <details>.
+══════════════════════════════════════════ */
+function splitBlocks(src){
+    const out = [];
+    let cur = [];
+    let inFence = false, fenceCh = '`';
+    let inDet = 0, inDisp = false;
+    const push = () => { if (cur.length){ out.push(cur.join('\n')); cur = []; } };
+    const lines = String(src == null ? '' : src).split('\n');
+    for (const ln of lines){
+        if (inFence){                                   /* trong fence ```/~~~ — không cắt */
+            cur.push(ln);
+            if ((fenceCh === '`' ? /^\s*`{3,}/ : /^\s*~{3,}/).test(ln)) inFence = false;
+            continue;
+        }
+        if (inDet > 0){                                 /* trong <details> — không cắt, đếm lồng nhau */
+            cur.push(ln);
+            inDet += (ln.match(/<details\b/g) || []).length - (ln.match(/<\/details>/g) || []).length;
+            if (inDet <= 0) inDet = 0;
+            continue;
+        }
+        if (inDisp){                                    /* trong $$…$$ — không cắt */
+            cur.push(ln);
+            if (ln.indexOf('$$') > -1) inDisp = false;
+            continue;
+        }
+        const fm = ln.match(/^\s*(`{3,}|~{3,})/);
+        if (fm){ inFence = true; fenceCh = fm[1][0]; cur.push(ln); continue; }
+        const dop = (ln.match(/<details\b/g) || []).length;
+        if (dop){
+            inDet = dop - (ln.match(/<\/details>/g) || []).length;
+            if (inDet <= 0) inDet = 0;
+            cur.push(ln);
+            continue;
+        }
+        if (((ln.match(/\$\$/g) || []).length) % 2 === 1){ inDisp = true; cur.push(ln); continue; }
+        if (ln.trim() === ''){ push(); continue; }      /* dòng trống = ranh giới khối */
+        cur.push(ln);
+    }
+    push();
+    return out;
+}
+/* chụp trạng thái open của các <details> trong 1 khối —
+   key = thứ tự + nội dung summary (chống lệch khi khối đuôi dài thêm) */
+function snapDetails(root){
+    const list = root.querySelectorAll('details');
+    if (!list.length) return null;
+    const snaps = [];
+    list.forEach((d, i) => {
+        const s = d.querySelector('summary');
+        snaps.push({ i, open: d.open, key: s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : '' });
+    });
+    return snaps;
+}
+function restoreDetails(root, snaps){
+    if (!snaps || !snaps.length) return;
+    root.querySelectorAll('details').forEach((d, i) => {
+        if (i >= snaps.length) return;
+        const s = d.querySelector('summary');
+        const key = s ? s.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+        if (snaps[i].key === key) d.open = snaps[i].open;
+    });
+}
+
+/* ══════════════════════════════════════════
    THEME — sổ nháp (sáng) / bảng phấn (tối)
 ══════════════════════════════════════════ */
 const themeBtn = document.getElementById('theme-btn');
@@ -2115,12 +2192,44 @@ async function send(){
     let streamError = null, stopped = false;
     let paintTimer = null, lastPaint = 0;
 
+    /* ── FIX: vẽ theo KHỐI, không innerHTML lại cả tin nhắn ──
+       Chunk mới về giờ chỉ ảnh hưởng khối ĐUÔI đang stream;
+       các khối trước đó giữ nguyên node DOM (đóng băng) nên
+       <details> đang mở không bị gập, khung nhìn không giật. */
+    const segEls  = [];   /* node .md-seg theo thứ tự khối */
+    const segSigs = [];   /* source từng khối đã vẽ — so chuỗi để biết khối nào đổi */
+    const curEl   = ctEl.querySelector('.cur');   /* con trỏ nhấp nháy — node riêng, luôn nằm cuối */
+
+    function paintSegs(src){
+        const segs = splitBlocks(src);
+        while (segEls.length > segs.length){           /* nội dung co lại (hiếm) — bỏ node dư */
+            segEls.pop().remove();
+            segSigs.pop();
+        }
+        while (segEls.length < segs.length){
+            const el = document.createElement('div');
+            el.className = 'md-seg';
+            ctEl.insertBefore(el, curEl);             /* chèn trước con trỏ */
+            segEls.push(el);
+            segSigs.push(null);
+        }
+        segs.forEach((seg, i) => {
+            const el = segEls[i];
+            if (segSigs[i] === seg) return;            /* khối không đổi → giữ nguyên DOM */
+            const snaps = snapDetails(el);            /* khối đuôi: chụp trạng thái <details> */
+            segSigs[i] = seg;
+            el.innerHTML = renderMD(seg);
+            restoreDetails(el, snaps);                /* vẽ xong → trả lại đúng mở/tắt */
+        });
+    }
+
     function doRender(){
         if (!ctEl.isConnected) return;
         const split = splitTags(raw);
-        ctEl.innerHTML = (split.content ? renderMD(split.content) : '') + CURSOR;
+        const body  = split.content.replace(/^\s+/, '');
+        paintSegs(body);
         renderMathAll(ctEl);   /* công thức hiện dần ngay giữa stream, không đợi xong */
-        rwEl.textContent = split.content;
+        rwEl.textContent = body;
         if ((reasonThink + split.think).trim()){
             tkBlock.style.display = 'block';
             tkBody.textContent = reasonThink + split.think;
@@ -2194,6 +2303,7 @@ async function send(){
         else streamError = e;
     } finally {
         if (paintTimer) clearTimeout(paintTimer);
+        const wasFollowing = !userScrolling;   /* FIX: đang đọc ở giữa thì không giật về đáy khi xong */
         setStream(false);
 
         const split = splitTags(raw);
@@ -2202,12 +2312,19 @@ async function send(){
         const detached = !ctEl.isConnected;
 
         if (ctEl.isConnected){
-            if (streamError){
+            if (streamError && !content){
                 ctEl.innerHTML = `<p class="err-line">${svgUse('ico-alert')} ${escH(t('err_connect'))}: ${escH((streamError.message || ''))}</p>`;
                 rwEl.textContent = '';
             } else {
-                ctEl.innerHTML = content ? renderMD(content) : `<em class="no-content" data-t="no_content">${escH(t('no_content'))}</em>`;
-                if (stopped) ctEl.insertAdjacentHTML('beforeend', `<p class="stop-note">${escH(t('err_stop'))}</p>`);
+                /* FIX: KHÔNG innerHTML lại toàn bộ — chỉ chốt khối cuối,
+                   mọi khối đã đóng băng giữ nguyên DOM + trạng thái mở/tắt */
+                paintSegs(content);
+                if (curEl) curEl.remove();
+                if (!content) ctEl.innerHTML = `<em class="no-content" data-t="no_content">${escH(t('no_content'))}</em>`;
+                else if (streamError)
+                    /* lỗi giữa chừng: giữ nguyên phần đã nhận, báo lỗi thêm vào cuối */
+                    ctEl.insertAdjacentHTML('beforeend', `<p class="err-line">${svgUse('ico-alert')} ${escH(t('err_connect'))}: ${escH((streamError.message || ''))}</p>`);
+                else if (stopped) ctEl.insertAdjacentHTML('beforeend', `<p class="stop-note">${escH(t('err_stop'))}</p>`);
                 rwEl.textContent = content;
                 if (fullThink){ tkBlock.style.display = 'block'; tkBody.textContent = fullThink; }
                 hlSafeAll(ctEl);
@@ -2224,7 +2341,9 @@ async function send(){
             if (stored.trim()) commitAssistant(mySid, stored, detached);
         }
         updateRail();
-        scrollBottom(true);
+        /* FIX: chỉ tự cuộn về đáy nếu người dùng đang theo dõi ở đáy;
+           đang đọc khối <details> ở giữa thì giữ nguyên vị trí */
+        if (wasFollowing && !detached) scrollBottom(true);
     }
 }
 
