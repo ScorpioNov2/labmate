@@ -339,7 +339,8 @@
            Chromium/WebKit bỏ qua khối nên giữ nguyên thanh vuông mảnh như v2. */
         @supports not selector(::-webkit-scrollbar){
             #chat-list, #chat-container, #user-input{ scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
-            .md-rendered pre{ scrollbar-width:thin; scrollbar-color:#4A4437 transparent; }
+            .md-rendered .pre-scroll{ scrollbar-width:thin; scrollbar-color:#4A4437 transparent; }
+            .ktx-block{ scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
         }
 
         /* ═══ SCROLL RAIL (huy hiệu kim cương) ═══ */
@@ -607,23 +608,42 @@
         .code-copy svg{ width:12px; height:12px; }
         .code-copy:hover{ color:var(--sun); border-color:var(--sun); }
         .code-copy.ok{ color:var(--ok); border-color:var(--ok); }
+        /* Vùng chứa code: nền mực full-width; LỚP CUỘN .pre-scroll thụt vào bằng
+           margin 0 15px → thanh cuộn ngang cũng ngắn đi 15px mỗi bên, căn giữa,
+           không trồi vào 2 góc bo của thẻ code (lỗi "lòi ra một xíu") */
+        .md-rendered .code-zone{ background:var(--code-bg); }
+        .md-rendered .pre-scroll{ overflow-x:auto; margin:0 15px; }
         .md-rendered pre{
-            background:var(--code-bg);
+            background:transparent;
             color:var(--code-ink);
-            padding:14px 15px;
-            overflow-x:auto;
+            padding:14px 0;             /* khoảng ngang do margin .pre-scroll lo */
             margin:0;
             font-family:var(--font-mono);
             font-size:13.2px; line-height:1.55;
         }
-        /* thanh cuộn ngang kiểu theme mực — vuông như bản trước, không bo góc,
-           ẩn nút ◀ ▶ Chromium tự vẽ ở 2 đầu track code */
-        .md-rendered pre::-webkit-scrollbar{ height:9px; }
-        .md-rendered pre::-webkit-scrollbar-button{ display:none; width:0; height:0; }
-        .md-rendered pre::-webkit-scrollbar-track{ background:transparent; }
-        .md-rendered pre::-webkit-scrollbar-corner{ background:transparent; }
-        .md-rendered pre::-webkit-scrollbar-thumb{ background:#4A4437; border-radius:0; }
-        .md-rendered pre::-webkit-scrollbar-thumb:hover{ background:var(--sun); }
+        /* thanh cuộn ngang mảnh 6px — vuông, ẩn nút ◀ ▶ mặc định */
+        .md-rendered .pre-scroll::-webkit-scrollbar{ height:6px; }
+        .md-rendered .pre-scroll::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+        .md-rendered .pre-scroll::-webkit-scrollbar-track{ background:transparent; }
+        .md-rendered .pre-scroll::-webkit-scrollbar-corner{ background:transparent; }
+        .md-rendered .pre-scroll::-webkit-scrollbar-thumb{ background:#4A4437; border-radius:0; }
+        .md-rendered .pre-scroll::-webkit-scrollbar-thumb:hover{ background:var(--sun); }
+
+        /* ═══ KATEX — công thức toán ═══ */
+        .ktx-inline .katex{ font-size:1.05em; }
+        .ktx-block{
+            display:block; margin:10px 0; padding:2px 0;
+            text-align:center; overflow-x:auto; overflow-y:hidden;
+        }
+        .ktx-block .katex-display{ margin:0; }
+        /* $$…$$ nằm giữa 2 dòng trong 1 đoạn (marked breaks:true) → <br> trước/sau
+           cộng display:block của .ktx-block sẽ dư 1 dòng trống — ẩn cặp <br> kẹp ngay */
+        .md-rendered br:has(+ .ktx-block), .md-rendered .ktx-block + br{ display:none; }
+        .ktx-block::-webkit-scrollbar{ height:6px; }
+        .ktx-block::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+        .ktx-block::-webkit-scrollbar-track{ background:transparent; }
+        .ktx-block::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
+        .ktx-raw{ font-family:var(--font-mono); font-size:.92em; color:var(--ink-soft); }
         .md-rendered code{ font-family:var(--font-mono); }
         .md-rendered p code,.md-rendered li code,.md-rendered h1 code,.md-rendered h2 code,.md-rendered h3 code,.md-rendered td code{
             background:var(--sun); color:var(--note-ink);
@@ -1010,6 +1030,9 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<!-- KaTeX — render công thức $…$ / $$…$$; offline thì giữ nguyên văn bản -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
 
 <script>
 'use strict';
@@ -1022,6 +1045,8 @@ const THINK_BUDGET = 8000;
 const STORE_KEY  = 'paperbot_chats';
 const THEME_KEY  = 'paperbot_theme';
 const LANG_KEY   = 'paperbot_lang';
+const THINK_KEY  = 'paperbot_think';
+const SB_KEY     = 'paperbot_sidebar';
 
 /* ══════════════════════════════════════════
    I18N — VI / EN / RU
@@ -1074,7 +1099,7 @@ function t(k){ return (T[k] && T[k][langIdx]) || ''; }
 let streaming    = false;
 let abort        = null;
 let history      = [];
-let thinkingOn   = true;
+let thinkingOn   = (localStorage.getItem(THINK_KEY) !== '0');   /* mặc định bật, nhớ lựa chọn */
 let rawMarkdown  = false;
 let userScrolling = false;
 let pending      = [];   // file đang chờ gửi: {uid, file, promise, meta, objUrl}
@@ -1176,7 +1201,7 @@ function codeCard(lang, code){
      rời rạc các ký tự Latin lẫn trong chữ tiếng Việt */
     const slug = String(lang || '').toLowerCase().replace(/[^a-z0-9+#.-]/g, '');
     const cls  = (slug && slug !== 'text' && slug !== 'plaintext') ? ' class="language-' + slug + '"' : '';
-    return `<div class="code-wrap"><div class="code-header"><span class="code-lang">${escH(lang || 'text')}</span><button type="button" class="code-copy" data-copy="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_COPY}</svg><span data-t="copy">${escH(t('copy'))}</span></button></div><pre><code id="${id}"${cls}>${escH(code == null ? '' : String(code))}</code></pre></div>`;
+    return `<div class="code-wrap"><div class="code-header"><span class="code-lang">${escH(lang || 'text')}</span><button type="button" class="code-copy" data-copy="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_COPY}</svg><span data-t="copy">${escH(t('copy'))}</span></button></div><div class="code-zone"><div class="pre-scroll"><pre><code id="${id}"${cls}>${escH(code == null ? '' : String(code))}</code></pre></div></div></div>`;
 }
 
 /* marked v12+: renderer.code nhận token {text, lang};
@@ -1268,6 +1293,10 @@ if (hasPurify){
 }
 function renderMD(src){
     if (src == null || src === '') return '';
+    /* marked nuốt "\$" → "$" khiến dollar-literal lẫn với công thức.
+       Thay tạm bằng ký tự private-use (⊥ mọi tokenizer $),
+       renderMathAll sẽ đổi lại thành $ thật sau khi render công thức. */
+    src = String(src).replace(/\\\$/g, '\uE000');
     let html = '';
     if (hasMarked){
         try { html = marked.parse(String(src)); }
@@ -1279,6 +1308,117 @@ function renderMD(src){
         try { return DOMPurify.sanitize(html, { ADD_ATTR: ['target', 'rel'] }); } catch(e){ return poorSanitize(html); }
     }
     return poorSanitize(html);
+}
+
+/* ══════════════════════════════════════════
+   KATEX — render $…$ / $$…$$ trên DOM, SAU sanitize
+   marked/DOMPurify không hiểu công thức; ta quét text-node của
+   .md-rendered rồi thay bằng HTML do katex tự sinh — chuỗi
+   sinh ra đã escape bên trong, chỉ chèn vào span tự tạo
+   (không nhận HTML lạ từ nội dung chat).
+══════════════════════════════════════════ */
+const hasKatex = typeof katex !== 'undefined' && typeof katex.renderToString === 'function';
+const KTX_SKIP_TAGS = { PRE:1, CODE:1, SCRIPT:1, STYLE:1, TEXTAREA:1 };
+
+function ktxRender(tex, display){
+    if (!hasKatex) return null;
+    try {
+        /* placeholder \$ bên trong công thức → \$ chuẩn của KaTeX */
+        tex = String(tex).replace(/\uE000/g, '\\$');
+        return katex.renderToString(tex, {
+            displayMode: !!display,
+            throwOnError: false,
+            strict: false,
+            output: 'html'
+        });
+    } catch(e){ return null; }
+}
+/* Tách chuỗi: $$…$$ (display) rồi $…$ (inline).
+   Chống lùng tiền: nội dung rỗng / có \n / bắt đầu–kết thúc
+   bằng khoảng trắng đều bị bỏ qua; \$ là dấu $ literal. */
+function ktxSplit(txt){
+    const out = [];
+    let buf = '', i = 0;
+    const flush = () => { if (buf){ out.push({ text: buf }); buf = ''; } };
+    while (i < txt.length){
+        if (txt.startsWith('$$', i)){
+            const end = txt.indexOf('$$', i + 2);
+            if (end > -1){
+                flush();
+                out.push({ math: txt.slice(i + 2, end), display: true });
+                i = end + 2;
+                continue;
+            }
+        }
+        const ch = txt[i];
+        if (ch === '$'){
+            if (buf.endsWith('\\')){ buf = buf.slice(0, -1) + '$'; i++; continue; }
+            const close = txt.indexOf('$', i + 1);
+            const inner = close > -1 ? txt.slice(i + 1, close) : '';
+            if (inner && !/[\n]/.test(inner) && !/^\s|\s$/.test(inner)){
+                flush();
+                out.push({ math: inner, display: false });
+                i = close + 1;
+                continue;
+            }
+        }
+        buf += ch;
+        i++;
+    }
+    flush();
+    return out;
+}
+function ktxReplaceNode(node){
+    const parts = ktxSplit(node.nodeValue);
+    if (parts.length === 1 && parts[0].text !== undefined) return;   /* không có công thức */
+    const frag = document.createDocumentFragment();
+    parts.forEach(p => {
+        if (p.text !== undefined){ frag.appendChild(document.createTextNode(p.text)); return; }
+        const span = document.createElement('span');
+        const html = ktxRender(p.math, p.display);
+        if (html){
+            span.className = p.display ? 'ktx-block' : 'ktx-inline';
+            span.innerHTML = html;
+        } else {
+            /* offline / công thức lỗi — giữ nguyên văn cho dễ đọc */
+            span.className = 'ktx-raw';
+            span.textContent = (p.display ? '$$' + p.math + '$$' : '$' + p.math + '$');
+        }
+        frag.appendChild(span);
+    });
+    if (node.parentNode) node.parentNode.replaceChild(frag, node);
+}
+function renderMathAll(root){
+    if (!root) return;
+    const scopes = [];
+    if (root.classList && root.classList.contains('md-rendered')) scopes.push(root);
+    root.querySelectorAll('.md-rendered').forEach(el => scopes.push(el));
+    scopes.forEach(scope => {
+        if (hasKatex){
+            /* pass 1 — công thức: bỏ qua pre/code (kể cả span hljs bên trong)
+               bằng cách leo tổ tiên đến scope; bỏ cả khối đã render */
+            const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+                acceptNode(n){
+                    let p = n.parentElement;
+                    while (p && p !== scope){
+                        if (KTX_SKIP_TAGS[p.tagName]) return NodeFilter.FILTER_REJECT;
+                        if (p.classList && (p.classList.contains('ktx-block') || p.classList.contains('ktx-inline') || p.classList.contains('ktx-raw'))) return NodeFilter.FILTER_REJECT;
+                        p = p.parentElement;
+                    }
+                    return n.nodeValue.indexOf('$') === -1 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+                }
+            });
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            nodes.forEach(ktxReplaceNode);
+        }
+        /* pass 2 — đổi placeholder \$ thành $ thật (mọi text-node,
+           kể cả trong code — ở đó không có công thức nào cả) */
+        const fixer = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
+        const fixNodes = [];
+        while (fixer.nextNode()) if (fixer.currentNode.nodeValue.indexOf('\uE000') > -1) fixNodes.push(fixer.currentNode);
+        fixNodes.forEach(n => { n.nodeValue = n.nodeValue.replace(/\uE000/g, '$'); });
+    });
 }
 
 /* Tách <thinking>/<think> — chịu được tag bị chẻ giữa 2 chunk stream */
@@ -1345,8 +1485,11 @@ thinkingBtn.addEventListener('click', () => {
     thinkingOn = !thinkingOn;
     thinkingBtn.classList.toggle('active', thinkingOn);
     document.getElementById('tb-think-lbl').textContent = t(thinkingOn ? 'think_on' : 'think_off');
+    localStorage.setItem(THINK_KEY, thinkingOn ? '1' : '0');
     showToast(thinkingOn ? t('think_on_t') : t('think_off_t'));
 });
+/* khôi phục nút theo trạng thái đã lưu */
+thinkingBtn.classList.toggle('active', thinkingOn);
 document.getElementById('md-btn').addEventListener('click', () => {
     rawMarkdown = !rawMarkdown;
     document.getElementById('md-btn').classList.toggle('active', rawMarkdown);
@@ -1357,18 +1500,23 @@ document.getElementById('md-btn').addEventListener('click', () => {
 /* ══════════════════════════════════════════
    SIDEBAR
 ══════════════════════════════════════════ */
-document.getElementById('toggle-sb').addEventListener('click', () => sidebar.classList.toggle('collapsed'));
-document.getElementById('close-sb').addEventListener('click', () => sidebar.classList.add('collapsed'));
-document.getElementById('sb-scrim').addEventListener('click', () => sidebar.classList.add('collapsed'));
+function sbSave(){
+    localStorage.setItem(SB_KEY, sidebar.classList.contains('collapsed') ? '0' : '1');
+}
+document.getElementById('toggle-sb').addEventListener('click', () => { sidebar.classList.toggle('collapsed'); sbSave(); });
+document.getElementById('close-sb').addEventListener('click', () => { sidebar.classList.add('collapsed'); sbSave(); });
+document.getElementById('sb-scrim').addEventListener('click', () => { sidebar.classList.add('collapsed'); sbSave(); });
 document.getElementById('new-chat-btn').addEventListener('click', newSession);
 document.getElementById('clear-btn').addEventListener('click', clearChat);
 
 function mobileCloseSb(){
     if (window.innerWidth < 700) sidebar.classList.add('collapsed');
 }
-/* đồng bộ khi resize (bản gốc chỉ kiểm tra lúc load) */
+/* đồng bộ khi resize (bản gốc chỉ kiểm tra lúc load);
+   hẹp: luôn thu gọn; rộng: áp lại lựa chọn đã lưu của người dùng */
 window.addEventListener('resize', () => {
-    sidebar.classList.toggle('collapsed', window.innerWidth < 700);
+    if (window.innerWidth < 700) sidebar.classList.add('collapsed');
+    else sidebar.classList.toggle('collapsed', localStorage.getItem(SB_KEY) === '0');
 });
 
 /* ══════════════════════════════════════════
@@ -1691,6 +1839,7 @@ function addAIMsg(content, thinking){
     d.querySelector('.act-btn').addEventListener('click', ev => cpMsgBtn(ev.currentTarget, content, 'copy_all'));
     chatBox.appendChild(d);
     hlSafeAll(d);
+    renderMathAll(d);
     updateRail();
     scrollBottom();
     return d;
@@ -1918,6 +2067,7 @@ async function send(){
         if (!ctEl.isConnected) return;
         const split = splitTags(raw);
         ctEl.innerHTML = (split.content ? renderMD(split.content) : '') + CURSOR;
+        renderMathAll(ctEl);   /* công thức hiện dần ngay giữa stream, không đợi xong */
         rwEl.textContent = split.content;
         if ((reasonThink + split.think).trim()){
             tkBlock.style.display = 'block';
@@ -2009,6 +2159,7 @@ async function send(){
                 rwEl.textContent = content;
                 if (fullThink){ tkBlock.style.display = 'block'; tkBody.textContent = fullThink; }
                 hlSafeAll(ctEl);
+                renderMathAll(ctEl);   /* giữa chừng để nguyên $…$ thô, render 1 lần khi xong */
             }
             cpBtn.addEventListener('click', ev => cpMsgBtn(ev.currentTarget, content, 'copy_all'));
             actRow.style.opacity = '';
@@ -2080,7 +2231,9 @@ document.addEventListener('keydown', e => {
     } catch(e){}
 
     sessionId = newId();
+    /* mobile: thu gọn; desktop: mở lại đúng lựa chọn đã lưu */
     if (window.innerWidth < 700) sidebar.classList.add('collapsed');
+    else sidebar.classList.toggle('collapsed', localStorage.getItem(SB_KEY) === '0');
     applyLang();
     renderChatList();
 
