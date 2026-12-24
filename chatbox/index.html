@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Paperbot · Sổ nháp AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,600;1,9..144,900&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- ═══ SPRITE ICON (path SVG, không emoji) ═══ -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+        <symbol id="ico-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </symbol>
+        <symbol id="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </symbol>
+        <symbol id="ico-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </symbol>
+        <symbol id="ico-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </symbol>
+        <symbol id="ico-stop" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <rect x="5" y="5" width="14" height="14" rx="3"/>
+        </symbol>
+        <symbol id="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </symbol>
+        <symbol id="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </symbol>
+        <symbol id="ico-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+        </symbol>
+        <symbol id="ico-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+        </symbol>
+        <symbol id="ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </symbol>
+        <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+        </symbol>
+        <symbol id="ico-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>
+        </symbol>
+        <symbol id="ico-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.14Z"/>
+            <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.14Z"/>
+        </symbol>
+        <symbol id="ico-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+        </symbol>
+        <symbol id="ico-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </symbol>
+        <symbol id="ico-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </symbol>
+        <symbol id="ico-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="10" width="16" height="10" rx="2.5"/><circle cx="12" cy="4.5" r="2"/>
+            <path d="M12 6.5V10"/><line x1="9" y1="14.5" x2="9" y2="14.51"/><line x1="15" y1="14.5" x2="15" y2="14.51"/>
+            <line x1="9.5" y1="17.5" x2="14.5" y2="17.5"/>
+        </symbol>
+        <symbol id="ico-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </symbol>
+        <symbol id="ico-spark" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+            <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/>
+        </symbol>
+        <symbol id="ico-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </symbol>
+        <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </symbol>
+    </svg>
+
+    <style>
+        /* ════════════════════════════════════════════════
+           PAPERBOT — sổ nháp sketchbook / bảng đen phấn
+           (refactor hoàn toàn từ Neon AI glassmorphism)
+        ════════════════════════════════════════════════ */
+        :root{
+            --sidebar-w: 268px;
+
+            /* Sáng — sổ nháp giấy kraft */
+            --bg:      #F6F0E1;
+            --paper:   #FFFDF4;
+            --paper2:  #EFE7D2;
+            --ink:     #26201A;
+            --ink-soft:#83776A;
+            --line:    #26201A;
+            --shadow:  #26201A;
+            --brand:   #E8552F;   /* đỏ son */
+            --blue:    #2E5BFF;   /* xanh coban */
+            --sun:     #FFC838;   /* vàng nắng */
+            --danger:  #D7263D;
+            --ok:      #178A4C;
+            --note:    #FFE08A;   /* giấy note vàng */
+            --note-ink:#26201A;
+            --code-bg: #262019;
+            --code-ink:#F2EDE0;
+            --code-dim:#8F887A;
+            --dot:     rgba(38,32,26,.16);
+            --scrim:   rgba(38,32,26,.38);
+            --rail-u:  #E8552F;
+            --rail-a:  #2E5BFF;
+
+            --font-ui: 'Space Grotesk', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+            --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+            --font-hand: 'Caveat', 'Segoe Script', cursive;
+            --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+        }
+        body.dark{
+            /* Tối — bảng đen phấn */
+            --bg:      #1F261E;
+            --paper:   #2A3128;
+            --paper2:  #232A22;
+            --ink:     #F1ECE0;
+            --ink-soft:#A0A898;
+            --line:    #EFEAD9;
+            --shadow:  #10160F;
+            --brand:   #FF6A45;
+            --blue:    #8FB0FF;
+            --sun:     #FFD35C;
+            --danger:  #FF5C6C;
+            --ok:      #37D077;
+            --note:    #FFE08A;
+            --note-ink:#26201A;
+            --code-bg: #151B15;
+            --code-ink:#EDE9DC;
+            --code-dim:#79806F;
+            --dot:     rgba(239,234,217,.13);
+            --scrim:   rgba(0,0,0,.5);
+            --rail-u:  #FF6A45;
+            --rail-a:  #8FB0FF;
+        }
+
+        *{ box-sizing: border-box; }
+
+        body{
+            margin:0; padding:0;
+            display:flex;
+            height:100vh; height:100dvh;
+            overflow:hidden;
+            font-family: var(--font-ui);
+            font-size:15px;
+            color:var(--ink);
+            background-color: var(--bg);
+            /* lưới chấm giấy vở */
+            background-image: radial-gradient(var(--dot) 1.1px, transparent 1.25px);
+            background-size: 22px 22px;
+            transition: background-color .25s, color .25s;
+        }
+
+        svg.ico{ width:1em; height:1em; vertical-align:middle; overflow:visible; flex-shrink:0; }
+
+        /* ═══ SIDEBAR ═══ */
+        #sidebar{
+            width:var(--sidebar-w); min-width:var(--sidebar-w);
+            height:100%;
+            background:var(--paper2);
+            border-right:2.5px solid var(--line);
+            display:flex; flex-direction:column;
+            transition: transform .28s cubic-bezier(.2,.9,.25,1), margin .28s cubic-bezier(.2,.9,.25,1);
+            z-index:100;
+            overflow:hidden; flex-shrink:0;
+        }
+        #sidebar.collapsed{ transform:translateX(calc(-1 * var(--sidebar-w))); margin-left:calc(-1 * var(--sidebar-w)); }
+
+        #sidebar-header{
+            padding:16px 14px 10px;
+            display:flex; align-items:center; gap:8px;
+        }
+        .sticker{
+            display:inline-flex; align-items:center; gap:7px;
+            background:var(--paper);
+            border:2.5px solid var(--line);
+            border-radius:9px;
+            padding:5px 12px;
+            box-shadow:3px 3px 0 var(--shadow);
+            font-weight:700; font-size:13px;
+            color:var(--ink);
+        }
+        #sidebar-header .sticker{ transform:rotate(-1.2deg); flex:1; justify-content:center; letter-spacing:.05em; text-transform:uppercase; }
+        #sidebar-header .sticker svg{ width:15px; height:15px; color:var(--brand); }
+
+        #new-chat-btn{
+            margin:8px 14px 4px;
+            padding:10px 14px;
+            background:var(--sun);
+            color:var(--note-ink);
+            border:2.5px solid var(--line);
+            border-radius:13px;
+            box-shadow:4px 4px 0 var(--shadow);
+            font-family:var(--font-ui); font-size:14px; font-weight:700;
+            cursor:pointer;
+            display:flex; align-items:center; justify-content:center; gap:8px;
+            transition: transform .12s, box-shadow .12s;
+        }
+        #new-chat-btn svg{ width:15px; height:15px; }
+        #new-chat-btn:hover{ transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--shadow); }
+        #new-chat-btn:active{ transform:translate(3px,3px); box-shadow:0 0 0 var(--shadow); }
+
+        #chat-list{ flex:1; overflow-y:auto; padding:10px 12px 14px; }
+        #chat-list::-webkit-scrollbar{ width:5px; }
+        #chat-list::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
+        .empty-list{
+            padding:14px 10px; font-size:12.5px; color:var(--ink-soft);
+            text-align:center; font-family:var(--font-hand); font-size:16px;
+        }
+
+        .chat-list-item{
+            display:flex; align-items:stretch; gap:6px;
+            padding:9px 10px;
+            border:2px solid transparent;
+            border-radius:10px;
+            cursor:pointer;
+            color:var(--ink);
+            margin-bottom:6px;
+            transition: background .15s, border-color .15s, box-shadow .15s, transform .12s;
+        }
+        .chat-list-item:hover{ background:var(--paper); border-color:var(--line); }
+        .chat-list-item.active{
+            background:var(--sun); border-color:var(--line);
+            box-shadow:3px 3px 0 var(--shadow); color:var(--note-ink);
+            transform:rotate(-.4deg);
+        }
+        .chat-list-item .cli-main{ flex:1; min-width:0; }
+        .chat-list-item .cli-title{
+            font-size:13.5px; font-weight:600;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        }
+        .chat-list-item .cli-time{ font-size:10.5px; color:var(--ink-soft); margin-top:3px; }
+        .chat-list-item.active .cli-time{ color:rgba(38,32,26,.65); }
+        .cli-del{
+            width:26px; align-self:center;
+            background:none; border:none; cursor:pointer;
+            color:var(--ink-soft); opacity:0;
+            display:flex; align-items:center; justify-content:center;
+            border-radius:7px; padding:4px;
+            transition: opacity .15s, color .15s;
+        }
+        .chat-list-item:hover .cli-del{ opacity:1; }
+        .cli-del svg{ width:13px; height:13px; }
+        .cli-del:hover{ color:var(--danger); }
+
+        /* ═══ MAIN ═══ */
+        #main-area{
+            flex:1; min-width:0;
+            display:flex; flex-direction:column;
+            height:100%;
+            overflow:hidden;
+        }
+
+        /* ═══ TOPBAR ═══ */
+        #topbar{
+            display:flex; align-items:center; gap:8px;
+            padding:12px 18px;
+            background:var(--paper);
+            border-bottom:2.5px solid var(--line);
+            flex-shrink:0;
+            z-index:20;
+        }
+        #brand-wrap{ flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
+        #brand-wrap .spark{ width:20px; height:20px; color:var(--sun); transform:rotate(-8deg); flex-shrink:0; }
+        #brand{
+            font-family:var(--font-display);
+            font-weight:900; font-style:italic;
+            font-size:23px; line-height:1;
+            color:var(--brand);
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+            position:relative; padding-bottom:7px;
+        }
+        #brand .squig{ position:absolute; left:0; bottom:0; width:100%; height:7px; color:var(--brand); }
+
+        .icon-btn{
+            width:36px; height:36px;
+            border:2.5px solid var(--line);
+            border-radius:10px;
+            background:var(--paper);
+            color:var(--ink);
+            cursor:pointer;
+            display:flex; align-items:center; justify-content:center; gap:6px;
+            box-shadow:3px 3px 0 var(--shadow);
+            transition: transform .12s, box-shadow .12s, background .15s, color .15s;
+            flex-shrink:0;
+            font-family:var(--font-ui);
+        }
+        .icon-btn svg{ width:17px; height:17px; }
+        .icon-btn:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--shadow); }
+        .icon-btn:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--shadow); }
+        .icon-btn.active{ background:var(--sun); color:var(--note-ink); }
+        .icon-btn.danger:hover{ color:var(--danger); border-color:var(--danger); }
+
+        #thinking-btn{ width:auto; padding:0 11px; font-size:12.5px; font-weight:700; }
+        #thinking-btn svg{ width:15px; height:15px; }
+        #lang-btn{ width:auto; padding:0 9px; font-size:12px; font-weight:700; letter-spacing:.05em; }
+
+        /* ═══ KHUNG CHAT ═══ */
+        #chat-wrapper{ flex:1; display:flex; justify-content:center; overflow:hidden; position:relative; min-height:0; }
+        #chat-col{ width:100%; max-width:940px; display:flex; min-width:0; position:relative; }
+
+        #chat-container{ flex:1; overflow-y:auto; padding:26px 24px 20px; min-width:0; scroll-behavior:auto; }
+        #chat-container::-webkit-scrollbar{ width:6px; }
+        #chat-container::-webkit-scrollbar-thumb{ background:var(--ink-soft); }
+
+        /* ═══ SCROLL RAIL (huy hiệu kim cương) ═══ */
+        /* .rail-dot KHÔNG được có transform: phần tử con (tooltip cũ) sẽ bị
+           xoay + phóng to theo cha. Xoay đặt trên .rail-diamond bên trong. */
+        #scroll-rail{
+            width:26px; display:flex; flex-direction:column; align-items:center;
+            padding:12px 0; gap:8px; overflow-y:auto; flex-shrink:0;
+            scrollbar-width:none;
+        }
+        #scroll-rail::-webkit-scrollbar{ display:none; }
+        .rail-dot{
+            background:none; border:0; padding:3px;
+            display:flex; align-items:center; justify-content:center;
+            cursor:pointer; flex-shrink:0;
+        }
+        .rail-dot:focus-visible{ outline:2px dashed var(--ink-soft); outline-offset:2px; border-radius:5px; }
+        .rail-diamond{
+            display:block; width:9px; height:9px;
+            border:2px solid var(--line);
+            background:var(--paper);
+            transform:rotate(45deg);
+            transition: transform .16s, background .16s, box-shadow .16s;
+        }
+        .rail-dot.user-dot .rail-diamond{ background:var(--rail-u); }
+        .rail-dot.ai-dot .rail-diamond{ background:var(--paper); }
+        .rail-dot.vis-dot .rail-diamond{ transform:rotate(45deg) scale(1.45); box-shadow:2px 2px 0 var(--shadow); }
+        .rail-dot:hover .rail-diamond{ transform:rotate(45deg) scale(1.7); }
+
+        /* Tooltip DÙNG CHUNG, position:fixed trên body — thoát khỏi vùng
+           overflow của rail (không bị cắt) và không kế thừa transform của dot */
+        #rail-tip{
+            position:fixed; left:0; top:0;
+            width:max-content; max-width:min(230px, 70vw);
+            background:var(--paper);
+            border:2px solid var(--line);
+            box-shadow:3px 3px 0 var(--shadow);
+            color:var(--ink);
+            font-family:var(--font-ui);
+            font-size:11px; line-height:1.45;
+            padding:7px 10px; border-radius:9px;
+            white-space:normal; word-break:break-word;
+            opacity:0; visibility:hidden;
+            transform:rotate(-.8deg) translateY(4px);
+            transition:opacity .14s, transform .14s, visibility .14s;
+            z-index:1300; pointer-events:none;
+        }
+        #rail-tip.on{ opacity:1; visibility:visible; transform:rotate(-.8deg) translateY(0); }
+
+        /* ═══ TIN NHẮN ═══ */
+        .message{
+            margin-bottom:26px;
+            scroll-margin-top:14px;
+            display:flex; flex-direction:column;
+            animation: pop .34s cubic-bezier(.2,.9,.3,1.15);
+        }
+        @keyframes pop{ from{ opacity:0; transform:translateY(14px) rotate(-.6deg);} to{ opacity:1; transform:translateY(0) rotate(0);} }
+
+        .message.user{ align-items:flex-end; }
+        .message.assistant{ align-items:stretch; }
+
+        .msg-label{
+            display:inline-flex; align-items:center; gap:6px;
+            background:var(--paper);
+            border:2px solid var(--line);
+            border-radius:8px;
+            padding:2px 10px 3px;
+            box-shadow:2px 2px 0 var(--shadow);
+            font-size:11px; font-weight:700; letter-spacing:.03em;
+            color:var(--ink);
+            margin-bottom:7px;
+            width:max-content;
+            transition: background .2s;
+        }
+        .message.user .msg-label{ background:var(--note); color:var(--note-ink); transform:rotate(.8deg); }
+        .message.assistant .msg-label{ transform:rotate(-.8deg); }
+        .msg-label svg{ width:13px; height:13px; }
+        .message.user .msg-label svg{ color:var(--note-ink); }
+        .message.assistant .msg-label svg{ color:var(--brand); }
+
+        .msg-bubble{
+            position:relative;
+            line-height:1.66;
+            font-size:15px;
+            word-break:break-word;
+        }
+
+        /* Người dùng — giấy note vàng dính băng keo */
+        .message.user .msg-bubble{
+            max-width:82%;
+            background:var(--note);
+            color:var(--note-ink);
+            border:2.5px solid var(--line);
+            border-radius:4px 16px 4px 16px;
+            box-shadow:4px 4px 0 var(--shadow);
+            padding:12px 16px;
+            transform:rotate(-.5deg);
+            white-space:pre-wrap;
+        }
+        .message.user .msg-bubble::before{
+            content:'';
+            position:absolute; top:-10px; left:50%;
+            transform:translateX(-50%) rotate(-2.5deg);
+            width:64px; height:17px;
+            background:rgba(255,255,255,.55);
+            border-left:1.5px dashed rgba(38,32,26,.28);
+            border-right:1.5px dashed rgba(38,32,26,.28);
+        }
+
+        /* AI — trang giấy lề đỏ */
+        .message.assistant .msg-bubble{
+            background:var(--paper);
+            border:2.5px solid var(--line);
+            border-radius:4px 18px 18px 18px;
+            box-shadow:5px 5px 0 var(--shadow);
+            padding:14px 18px 14px 26px;
+            width:100%;
+        }
+        .message.assistant .msg-bubble::before{
+            content:'';
+            position:absolute; left:12px; top:10px; bottom:10px; width:2px;
+            background:var(--brand); opacity:.45; border-radius:2px;
+        }
+
+        /* Ảnh / file đính kèm trong bong bóng */
+        .thumb-strip{ display:flex; gap:9px; flex-wrap:wrap; margin-top:4px; }
+        .thumb-strip img{
+            width:72px; height:72px; object-fit:cover;
+            border:2.5px solid var(--line); border-radius:10px;
+            box-shadow:3px 3px 0 var(--shadow);
+        }
+        .thumb-strip img:nth-child(odd){ transform:rotate(-1.6deg); }
+        .thumb-strip img:nth-child(even){ transform:rotate(1.4deg); }
+        .doc-chips{ display:flex; gap:7px; flex-wrap:wrap; margin-top:4px; }
+        .doc-chip{
+            display:inline-flex; align-items:center; gap:6px;
+            background:var(--paper);
+            border:2px solid var(--line); border-radius:8px;
+            box-shadow:2px 2px 0 var(--shadow);
+            padding:4px 10px; font-size:12px; font-weight:600;
+            color:var(--ink);
+            max-width:220px;
+        }
+        .doc-chip svg{ width:13px; height:13px; color:var(--brand); }
+        .doc-chip .dc-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .message.user .doc-chip{ color:var(--note-ink); }
+        .message.user .doc-chip svg{ color:var(--note-ink); }
+        .message.user .doc-chip{ background:rgba(255,255,255,.45); }
+
+        /* Nút thao tác */
+        .msg-actions{ display:flex; gap:6px; margin-top:7px; opacity:0; transition:opacity .18s; }
+        .message:hover .msg-actions{ opacity:1; }
+        .act-btn{
+            display:inline-flex; align-items:center; gap:5px;
+            font-family:var(--font-ui); font-size:11.5px; font-weight:600;
+            padding:4px 10px;
+            border:2px solid var(--line);
+            border-radius:8px;
+            background:var(--paper);
+            color:var(--ink);
+            box-shadow:2px 2px 0 var(--shadow);
+            cursor:pointer;
+            transition: transform .12s, box-shadow .12s, color .15s, border-color .15s;
+        }
+        .act-btn svg{ width:12px; height:12px; }
+        .act-btn:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--shadow); }
+        .act-btn.ok{ color:var(--ok); border-color:var(--ok); }
+
+        /* ═══ KHỐI SUY NGHĨ — nháp bút chì ═══ */
+        .thinking-block{
+            border:2px dashed var(--ink-soft);
+            border-radius:11px;
+            padding:8px 13px;
+            margin-bottom:13px;
+            font-family:var(--font-mono);
+            color:var(--ink-soft);
+            background:rgba(0,0,0,.028);
+        }
+        body.dark .thinking-block{ background:rgba(0,0,0,.16); }
+        .thinking-header{
+            display:flex; justify-content:space-between; align-items:center;
+            cursor:pointer; user-select:none;
+            font-family:var(--font-hand);
+            font-size:17px; font-weight:700;
+            color:var(--ink);
+        }
+        .thinking-header .th-title{ display:inline-flex; align-items:center; gap:6px; }
+        .thinking-header .th-title svg{ width:14px; height:14px; }
+        .thinking-header .chev{ transition:transform .2s; }
+        .thinking-header.open .chev{ transform:rotate(180deg); }
+        .thinking-content{
+            white-space:pre-wrap;
+            line-height:1.55;
+            opacity:.9;
+            margin-top:7px;
+            font-size:.86em;
+        }
+        .thinking-content.hidden{ display:none; }
+
+        /* ═══ MARKDOWN ═══ */
+        .msg-content, .md-rendered{ min-width:0; }
+        .md-rendered h1,.md-rendered h2,.md-rendered h3,.md-rendered h4{ margin:.95em 0 .4em; line-height:1.3; font-family:var(--font-display); color:var(--ink); }
+        .md-rendered h1{ font-size:1.5em; } .md-rendered h2{ font-size:1.3em; } .md-rendered h3{ font-size:1.13em; } .md-rendered h4{ font-size:1em; }
+        .md-rendered h1:first-child,.md-rendered h2:first-child,.md-rendered h3:first-child,.md-rendered p:first-child{ margin-top:0; }
+        .md-rendered p{ margin:.55em 0; }
+        .md-rendered ul,.md-rendered ol{ padding-left:23px; margin:.45em 0; }
+        .md-rendered li{ margin-bottom:4px; }
+        .md-rendered strong{ color:var(--ink); font-weight:700; }
+        .md-rendered a{ color:var(--blue); text-decoration:underline; text-decoration-thickness:2px; }
+        .md-rendered blockquote{
+            margin:10px 0; padding:4px 14px;
+            border-left:4px solid var(--brand);
+            background:rgba(232,85,47,.07);
+            border-radius:0 9px 9px 0;
+            font-style:italic;
+        }
+        .md-rendered hr{ border:none; border-top:2px dashed var(--ink-soft); margin:14px 0; }
+        .md-rendered table{ border-collapse:collapse; width:100%; margin:10px 0; font-size:13.5px; }
+        .md-rendered th,.md-rendered td{ border:2px solid var(--line); padding:7px 11px; }
+        .md-rendered th{ background:var(--sun); color:var(--note-ink); font-weight:700; }
+        .md-rendered img{ max-width:100%; border:2.5px solid var(--line); border-radius:10px; box-shadow:3px 3px 0 var(--shadow); }
+
+        /* ═══ KHỐI MÃ — bảng mực ═══ */
+        .code-wrap{ position:relative; margin:12px 0; border:2.5px solid var(--line); border-radius:12px; box-shadow:4px 4px 0 var(--shadow); overflow:hidden; }
+        .code-header{
+            display:flex; align-items:center; justify-content:space-between; gap:8px;
+            background:var(--code-bg);
+            padding:8px 12px;
+            border-bottom:2.5px solid var(--line);
+        }
+        .code-lang{
+            background:var(--sun); color:var(--note-ink);
+            border:2px solid var(--line); border-radius:7px;
+            padding:2px 9px;
+            font-family:var(--font-mono); font-weight:600; font-size:10px;
+            text-transform:uppercase; letter-spacing:.08em;
+        }
+        .code-copy{
+            display:inline-flex; align-items:center; gap:5px;
+            background:transparent; border:2px solid #4A4437; border-radius:8px;
+            color:var(--code-dim);
+            font-family:var(--font-ui); font-size:11px; font-weight:600;
+            padding:3px 9px; cursor:pointer;
+            transition:color .15s, border-color .15s;
+        }
+        .code-copy svg{ width:12px; height:12px; }
+        .code-copy:hover{ color:var(--sun); border-color:var(--sun); }
+        .code-copy.ok{ color:var(--ok); border-color:var(--ok); }
+        .md-rendered pre{
+            background:var(--code-bg);
+            color:var(--code-ink);
+            padding:14px 15px;
+            overflow-x:auto;
+            margin:0;
+            font-family:var(--font-mono);
+            font-size:13.2px; line-height:1.55;
+        }
+        .md-rendered code{ font-family:var(--font-mono); }
+        .md-rendered p code,.md-rendered li code,.md-rendered h1 code,.md-rendered h2 code,.md-rendered h3 code,.md-rendered td code{
+            background:var(--sun); color:var(--note-ink);
+            border:1.5px solid var(--line); border-radius:6px;
+            padding:1px 6px; font-size:.87em;
+        }
+        /* bảng màu highlight trên nền mực */
+        .hljs-string,.hljs-doctag,.hljs-attr{ color:#FFD35C; }
+        .hljs-keyword,.hljs-selector-tag{ color:#FF6A45; font-weight:700; }
+        .hljs-title,.hljs-title.function_,.hljs-section{ color:#8FB0FF; font-weight:700; }
+        .hljs-function,.hljs-subst{ color:#E8DCC0; }
+        .hljs-number,.hljs-symbol,.hljs-bullet{ color:#7CE38B; }
+        .hljs-built_in,.hljs-type,.hljs-class{ color:#5FD6E0; }
+        .hljs-variable,.hljs-params,.hljs-template-variable{ color:#E39A76; }
+        .hljs-comment{ color:#8B8574; font-style:italic; }
+        .hljs-meta,.hljs-tag{ color:#B9B2A0; }
+        .hljs-name{ color:#FF6A45; }
+
+        /* con trỏ stream — khối son chớp tắt */
+        .cur{ display:inline-block; width:9px; height:1.05em; background:var(--brand); vertical-align:text-bottom; margin-left:2px; animation:blink .7s infinite; border-radius:2px; }
+        @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.15} }
+
+        .md-raw{ display:none; white-space:pre-wrap; font-family:var(--font-mono); font-size:12.8px; color:var(--ink); }
+        .md-raw.show{ display:block; }
+        .md-rendered.hide{ display:none; }
+
+        .err-line{ color:var(--danger); font-weight:600; display:flex; align-items:center; gap:7px; }
+        .err-line svg{ width:15px; height:15px; }
+        .stop-note{
+            margin-top:10px; color:var(--danger);
+            border:2px dashed var(--danger); border-radius:9px;
+            padding:5px 12px; font-size:12.5px; font-style:italic;
+            width:max-content; max-width:100%;
+        }
+        .no-content{ color:var(--ink-soft); }
+
+        /* ═══ KHU NHẬP ═══ */
+        #input-area{ flex-shrink:0; padding:12px 18px 16px; }
+        #input-col{ max-width:940px; margin:0 auto; }
+
+        #file-strip{ display:none; gap:8px; margin-bottom:9px; flex-wrap:wrap; }
+        #file-strip.on{ display:flex; }
+        .fchip{
+            display:inline-flex; align-items:center; gap:6px;
+            background:var(--paper);
+            border:2px solid var(--line); border-radius:9px;
+            box-shadow:2px 2px 0 var(--shadow);
+            padding:4px 9px; font-size:12px; font-weight:600;
+            color:var(--ink);
+            transform:rotate(-.6deg);
+        }
+        .fchip:nth-child(even){ transform:rotate(.7deg); }
+        .fchip svg{ width:13px; height:13px; color:var(--brand); }
+        .fchip .fn{ max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .fchip .frm{
+            background:none; border:none; cursor:pointer;
+            color:var(--ink-soft); display:flex; align-items:center; padding:2px;
+            border-radius:5px;
+        }
+        .fchip .frm svg{ width:11px; height:11px; color:var(--ink-soft); }
+        .fchip .frm:hover{ color:var(--danger); }
+        .fchip .frm:hover svg{ color:var(--danger); }
+        .fchip.img-chip img{ width:28px; height:28px; object-fit:cover; border-radius:6px; border:2px solid var(--line); }
+
+        #input-row{
+            display:flex; gap:8px; align-items:flex-end;
+            background:var(--paper);
+            border:2.5px solid var(--line);
+            border-radius:16px;
+            box-shadow:5px 5px 0 var(--shadow);
+            padding:9px 11px;
+            transition: box-shadow .2s, border-color .2s;
+        }
+        #input-row:focus-within{ border-color:var(--brand); box-shadow:5px 5px 0 var(--shadow), 0 0 0 4px rgba(232,85,47,.18); }
+
+        .ib{
+            background:none; border:none; cursor:pointer;
+            display:flex; align-items:center; justify-content:center;
+            border-radius:10px; flex-shrink:0;
+            transition: background .15s, color .15s, transform .12s;
+        }
+        #upload-btn{ color:var(--ink-soft); width:38px; height:38px; }
+        #upload-btn svg{ width:18px; height:18px; }
+        #upload-btn:hover{ color:var(--brand); background:rgba(232,85,47,.1); }
+
+        #user-input{
+            flex:1; min-width:0;
+            background:transparent; border:none; outline:none;
+            color:var(--ink);
+            padding:8px 5px;
+            font-size:15px; font-family:var(--font-ui);
+            resize:none; min-height:38px; max-height:175px;
+            line-height:1.5; overflow-y:auto;
+        }
+        #user-input::-webkit-scrollbar{ width:4px; }
+        #user-input::-webkit-scrollbar-thumb{ background:var(--ink-soft); }
+        #user-input::placeholder{ color:var(--ink-soft); }
+
+        #send-btn{
+            width:40px; height:40px;
+            background:var(--brand); color:#FFF8EC;
+            border:2.5px solid var(--line);
+            border-radius:12px;
+            box-shadow:3px 3px 0 var(--shadow);
+        }
+        #send-btn svg{ width:17px; height:17px; }
+        #send-btn:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--shadow); }
+        #send-btn:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--shadow); }
+
+        #stop-btn{
+            width:40px; height:40px; display:none;
+            background:var(--paper); color:var(--danger);
+            border:2.5px solid var(--danger);
+            border-radius:12px;
+            box-shadow:3px 3px 0 var(--shadow);
+        }
+        #stop-btn svg{ width:15px; height:15px; }
+        #stop-btn:hover{ background:rgba(215,38,61,.1); }
+
+        #file-inp{ display:none; }
+
+        #input-hints{ display:flex; justify-content:space-between; margin-top:7px; padding:0 4px; }
+        #input-hints span{ font-size:11px; color:var(--ink-soft); }
+
+        /* ═══ NÚT XUỐNG CUỐI ═══ */
+        #go-bottom{
+            position:absolute; bottom:14px; right:42px;
+            width:42px; height:42px; border-radius:50%;
+            background:var(--paper);
+            border:2.5px solid var(--line);
+            box-shadow:3px 3px 0 var(--shadow);
+            color:var(--brand);
+            cursor:pointer; display:none;
+            align-items:center; justify-content:center;
+            transition: transform .15s, box-shadow .15s;
+            z-index:10;
+        }
+        #go-bottom svg{ width:17px; height:17px; }
+        #go-bottom.on{ display:flex; }
+        #go-bottom:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--shadow); }
+
+        /* ═══ TOAST — sticker vàng ═══ */
+        #toast{
+            position:fixed; bottom:26px; left:50%;
+            transform:translateX(-50%) translateY(16px) rotate(-.8deg);
+            background:var(--sun); color:var(--note-ink);
+            border:2.5px solid var(--line);
+            box-shadow:4px 4px 0 rgba(0,0,0,.35);
+            padding:8px 18px; border-radius:12px;
+            font-size:13px; font-weight:700;
+            opacity:0; transition:all .25s;
+            pointer-events:none; z-index:1400;
+        }
+        #toast.on{ opacity:1; transform:translateX(-50%) translateY(0) rotate(-.8deg); }
+        #toast.warn{ background:var(--danger); color:#FFF5F2; }
+
+        /* ═══ TRẠNG THÁI RỖNG ═══ */
+        #empty-s{
+            display:flex; flex-direction:column;
+            align-items:center; justify-content:center;
+            height:100%; text-align:center; gap:12px;
+            pointer-events:none;
+            position:relative;
+            color:var(--ink-soft);
+            animation: pop .5s cubic-bezier(.2,.9,.3,1.15);
+        }
+        .bot-sticker{
+            width:92px; height:92px;
+            background:var(--paper);
+            border:3px solid var(--line);
+            border-radius:22px;
+            box-shadow:5px 5px 0 var(--shadow);
+            display:flex; align-items:center; justify-content:center;
+            transform:rotate(-3deg);
+            margin-bottom:8px;
+            position:relative;
+        }
+        .bot-sticker::before{
+            content:''; position:absolute; top:-10px; left:50%;
+            transform:translateX(-50%) rotate(3deg);
+            width:66px; height:17px;
+            background:rgba(255,255,255,.55);
+            border-left:1.5px dashed rgba(38,32,26,.28);
+            border-right:1.5px dashed rgba(38,32,26,.28);
+        }
+        .bot-sticker svg{ width:52px; height:52px; color:var(--brand); }
+        #empty-s h2{
+            font-family:var(--font-hand);
+            font-size:44px; font-weight:700; color:var(--ink);
+            margin:0; transform:rotate(-1.2deg);
+        }
+        #empty-s p{ font-size:14px; margin:0; }
+        .doodle{ position:absolute; color:var(--sun); opacity:.7; }
+        .doodle svg{ width:26px; height:26px; }
+        .doodle.d1{ top:22%; left:16%; transform:rotate(-14deg); }
+        .doodle.d2{ bottom:24%; right:18%; transform:rotate(12deg) scale(.7); color:var(--blue); opacity:.5; }
+
+        /* ═══ MODAL XÁC NHẬN ═══ */
+        #scrim,#sb-scrim{
+            position:fixed; inset:0; background:var(--scrim);
+            display:none; z-index:1100;
+        }
+        #sb-scrim{ z-index:90; }
+        #scrim.on,#sb-scrim.on{ display:block; }
+        #modal{
+            position:fixed; inset:0; display:none;
+            align-items:center; justify-content:center;
+            z-index:1200;
+        }
+        #modal.on{ display:flex; }
+        #modal-card{
+            width:min(92vw, 400px);
+            background:var(--paper);
+            border:3px solid var(--line);
+            border-radius:18px;
+            box-shadow:8px 8px 0 var(--shadow);
+            padding:24px 26px;
+            animation: pop .3s cubic-bezier(.2,.9,.3,1.2);
+        }
+        #modal-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+        #modal-head svg{ width:24px; height:24px; color:var(--danger); flex-shrink:0; }
+        #modal-title{ font-family:var(--font-display); font-weight:900; font-size:20px; color:var(--ink); }
+        #modal-text{ margin:0 0 20px; color:var(--ink-soft); font-size:14.5px; line-height:1.55; }
+        #modal-btns{ display:flex; justify-content:flex-end; gap:10px; }
+        .mbtn{
+            font-family:var(--font-ui); font-size:13.5px; font-weight:700;
+            padding:9px 20px; border-radius:11px;
+            border:2.5px solid var(--line);
+            box-shadow:3px 3px 0 var(--shadow);
+            cursor:pointer;
+            transition: transform .12s, box-shadow .12s;
+        }
+        .mbtn:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--shadow); }
+        .mbtn:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--shadow); }
+        .mbtn.ghost{ background:var(--paper2); color:var(--ink); }
+        .mbtn.danger{ background:var(--danger); color:#FFF5F2; }
+
+        /* ═══ RESPONSIVE ═══ */
+        @media (max-width: 700px){
+            #sidebar{ position:fixed; top:0; left:0; height:100%; }
+            #sidebar:not(.collapsed) ~ #sb-scrim{ display:block; }
+            .message.user .msg-bubble{ max-width:94%; }
+            #brand{ font-size:19px; }
+            #topbar{ padding:10px 12px; gap:6px; }
+            .icon-btn{ width:33px; height:33px; border-radius:9px; }
+            #thinking-btn span{ display:none; }
+            #thinking-btn{ padding:0; width:33px; }
+            #chat-container{ padding:18px 14px 16px; }
+            #input-area{ padding:10px 12px 12px; }
+            #scroll-rail{ width:18px; }
+            #go-bottom{ right:26px; }
+        }
+
+        @media (prefers-reduced-motion: reduce){
+            *, *::before, *::after{ animation:none !important; transition:none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside id="sidebar">
+    <div id="sidebar-header">
+        <div class="sticker">
+            <svg class="ico"><use href="#ico-chat"/></svg>
+            <span data-t="hist_title">Lịch sử</span>
+        </div>
+        <button class="ib" id="close-sb" aria-label="Đóng">
+            <svg class="ico" style="width:17px;height:17px;color:var(--ink-soft)"><use href="#ico-close"/></svg>
+        </button>
+    </div>
+    <div>
+        <button id="new-chat-btn">
+            <svg class="ico"><use href="#ico-plus"/></svg>
+            <span data-t="new_chat">Chat mới</span>
+        </button>
+    </div>
+    <div id="chat-list"></div>
+</aside>
+
+<!-- scrim cho sidebar mobile (nằm SAU sidebar để chọn được bằng ~) -->
+<div id="sb-scrim"></div>
+
+<!-- ══ MAIN ══ -->
+<div id="main-area">
+    <header id="topbar">
+        <button class="icon-btn" id="toggle-sb" aria-label="Menu">
+            <svg class="ico"><use href="#ico-menu"/></svg>
+        </button>
+
+        <div id="brand-wrap">
+            <svg class="spark" viewBox="0 0 24 24" fill="currentColor"><use href="#ico-spark"/></svg>
+            <div id="brand">
+                Paperbot
+                <svg class="squig" viewBox="0 0 90 8" preserveAspectRatio="none">
+                    <path d="M2 5 Q 12 1 22 5 T 42 5 T 62 5 T 88 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>
+            </div>
+        </div>
+
+        <button class="icon-btn active" id="thinking-btn" title="Thinking">
+            <svg class="ico"><use href="#ico-brain"/></svg>
+            <span id="tb-think-lbl">Suy nghĩ</span>
+        </button>
+        <button class="icon-btn" id="md-btn" title="Raw Markdown">
+            <svg class="ico"><use href="#ico-code"/></svg>
+        </button>
+        <button class="icon-btn" id="lang-btn" title="VI / EN / RU">VI</button>
+        <button class="icon-btn" id="theme-btn" title="Sáng / Tối">
+            <svg class="ico"><use href="#ico-moon"/></svg>
+        </button>
+        <button class="icon-btn danger" id="clear-btn" title="Xoá chat">
+            <svg class="ico"><use href="#ico-trash"/></svg>
+        </button>
+    </header>
+
+    <div id="chat-wrapper">
+        <div id="chat-col">
+            <div id="chat-container">
+                <div id="empty-s">
+                    <div class="doodle d1"><svg class="ico"><use href="#ico-spark"/></svg></div>
+                    <div class="doodle d2"><svg class="ico"><use href="#ico-spark"/></svg></div>
+                    <div class="bot-sticker"><svg class="ico"><use href="#ico-bot"/></svg></div>
+                    <h2 data-t="greet">Xin chào!</h2>
+                    <p data-t="greet_sub">Ghi câu hỏi vào sổ nháp và gửi cho Paperbot.</p>
+                </div>
+            </div>
+            <div id="scroll-rail"></div>
+            <button id="go-bottom" aria-label="Xuống cuối">
+                <svg class="ico"><use href="#ico-down"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="input-area">
+        <div id="input-col">
+            <div id="file-strip"></div>
+            <div id="input-row">
+                <button class="ib" id="upload-btn" aria-label="Đính kèm file">
+                    <svg class="ico"><use href="#ico-clip"/></svg>
+                </button>
+                <input type="file" id="file-inp" multiple
+                       accept="image/*,.pdf,.txt,.md,.json,.csv,.tsv,.log,.py,.js,.ts,.jsx,.tsx,.html,.css,.xml,.yaml,.yml,.toml,.ini,.sh,.c,.h,.cpp,.java,.rs,.go,.rb,.php,.sql">
+                <textarea id="user-input" rows="1" placeholder="Nhập câu hỏi..."></textarea>
+                <button class="ib" id="send-btn" aria-label="Gửi">
+                    <svg class="ico"><use href="#ico-send"/></svg>
+                </button>
+                <button class="ib" id="stop-btn" aria-label="Dừng">
+                    <svg class="ico"><use href="#ico-stop"/></svg>
+                </button>
+            </div>
+            <div id="input-hints">
+                <span id="char-count"></span>
+                <span data-t="shortcut">Enter gửi · Shift+Enter xuống dòng</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MODAL XÁC NHẬN ══ -->
+<div id="scrim"></div>
+<div id="modal" role="dialog" aria-modal="true">
+    <div id="modal-card">
+        <div id="modal-head">
+            <svg class="ico"><use href="#ico-alert"/></svg>
+            <div id="modal-title" data-t="confirm_title">Xác nhận</div>
+        </div>
+        <p id="modal-text"></p>
+        <div id="modal-btns">
+            <button class="mbtn ghost" id="modal-cancel" data-t="confirm_no">Huỷ</button>
+            <button class="mbtn danger" id="modal-ok" data-t="confirm_yes">Xoá</button>
+        </div>
+    </div>
+</div>
+
+<!-- Tooltip dùng chung cho scroll-rail (fixed trên body → không bị rail cắt) -->
+<div id="rail-tip" role="tooltip"></div>
+
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<script>
+'use strict';
+/* ══════════════════════════════════════════
+   CONFIG
+══════════════════════════════════════════ */
+const API_URL    = 'http://127.0.0.1:8001/v1/chat/completions';
+const MODEL_NAME = 'local-model';
+const THINK_BUDGET = 8000;
+const STORE_KEY  = 'paperbot_chats';
+const THEME_KEY  = 'paperbot_theme';
+const LANG_KEY   = 'paperbot_lang';
+
+/* ══════════════════════════════════════════
+   I18N — VI / EN / RU
+══════════════════════════════════════════ */
+const LANGS = ['VI','EN','RU'];
+let langIdx = parseInt(localStorage.getItem(LANG_KEY) || '0', 10);
+if (!Number.isInteger(langIdx) || langIdx < 0 || langIdx >= LANGS.length) langIdx = 0;
+
+const T = {
+    hist_title : ['Lịch sử','History','История'],
+    new_chat   : ['Chat mới','New Chat','Новый чат'],
+    think_on   : ['Suy nghĩ','Thinking','Мышление'],
+    think_off  : ['Tắt suy nghĩ','Thinking off','Выкл.'],
+    copy       : ['Sao chép','Copy','Копировать'],
+    copied     : ['Đã sao chép','Copied','Скопировано'],
+    copy_all   : ['Sao chép tất cả','Copy all','Скопировать всё'],
+    copy_fail  : ['Không sao chép được','Could not copy','Не удалось скопировать'],
+    del_confirm: ['Xoá toàn bộ tin nhắn của cuộc chat này?','Delete all messages in this chat?','Удалить все сообщения этого чата?'],
+    del_chat_confirm : ['Xoá vĩnh viễn cuộc trò chuyện này?','Permanently delete this chat?','Навсегда удалить этот чат?'],
+    confirm_title: ['Xác nhận','Confirm','Подтвердить'],
+    confirm_yes: ['Xoá','Delete','Удалить'],
+    confirm_no : ['Huỷ','Cancel','Отмена'],
+    deleted    : ['Đã xoá','Cleared','Удалено'],
+    greet      : ['Xin chào!','Hello!','Привет!'],
+    greet_sub  : ['Ghi câu hỏi vào sổ nháp và gửi cho Paperbot.','Jot your question down and send it to Paperbot.','Запишите вопрос и отправьте его Paperbot.'],
+    placeholder: ['Nhập câu hỏi... (Enter gửi, Shift+Enter xuống dòng)',
+                   'Type your message... (Enter send, Shift+Enter newline)',
+                   'Введите сообщение... (Enter — отправить, Shift+Enter — новая строка)'],
+    shortcut   : ['Enter gửi · Shift+Enter xuống dòng',
+                   'Enter to send · Shift+Enter for newline',
+                   'Enter — отправить · Shift+Enter — новая строка'],
+    chars      : ['ký tự','chars','симв.'],
+    you        : ['Bạn','You','Вы'],
+    ai         : ['Paperbot','Paperbot','Paperbot'],
+    no_content : ['Không có nội dung','No content','Нет содержимого'],
+    err_stop   : ['Đã dừng tạo phản hồi','Generation stopped','Генерация остановлена'],
+    err_connect: ['Lỗi kết nối','Connection error','Ошибка подключения'],
+    think_label: ['Bản nháp · suy nghĩ','Draft · thinking','Черновик · размышления'],
+    think_on_t : ['Đã bật suy nghĩ','Thinking enabled','Мышление включено'],
+    think_off_t: ['Đã tắt suy nghĩ','Thinking disabled','Мышление выключено'],
+    no_chats   : ['Chưa có chat nào','No chats yet','Чатов пока нет'],
+    quota_warn : ['Bộ nhớ đầy — đã bỏ dữ liệu file đính kèm','Storage full — attachment data dropped','Память заполнена — данные вложений удалены'],
+    file_big   : ['File quá lớn (tối đa 10MB)','File too large (max 10MB)','Файл слишком большой (макс. 10МБ)'],
+};
+function t(k){ return (T[k] && T[k][langIdx]) || ''; }
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let streaming    = false;
+let abort        = null;
+let history      = [];
+let thinkingOn   = true;
+let rawMarkdown  = false;
+let userScrolling = false;
+let pending      = [];   // file đang chờ gửi: {uid, file, promise, meta, objUrl}
+let uidSeq       = 0;
+let codeSeq      = 0;
+let sessionId    = null;
+
+let sessions = [];
+try { sessions = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch(e){ sessions = []; }
+if (!Array.isArray(sessions)) sessions = [];
+
+/* ══════════════════════════════════════════
+   DOM
+══════════════════════════════════════════ */
+const chatBox   = document.getElementById('chat-container');
+const inputEl   = document.getElementById('user-input');
+const sendBtn   = document.getElementById('send-btn');
+const stopBtn   = document.getElementById('stop-btn');
+const sidebar   = document.getElementById('sidebar');
+const chatList  = document.getElementById('chat-list');
+const rail      = document.getElementById('scroll-rail');
+const railTip   = document.getElementById('rail-tip');
+const goBottom  = document.getElementById('go-bottom');
+const fileInp   = document.getElementById('file-inp');
+const fileStrip = document.getElementById('file-strip');
+const toast     = document.getElementById('toast');
+const charCnt   = document.getElementById('char-count');
+
+/* CDN có thể fail (offline) — feature-detect, có fallback riêng */
+const hasMarked = typeof marked !== 'undefined' && typeof marked.parse === 'function';
+const hasPurify = typeof DOMPurify !== 'undefined' && typeof DOMPurify.sanitize === 'function';
+const hasHljs   = typeof hljs !== 'undefined' && typeof hljs.highlightElement === 'function';
+
+/* ══════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════ */
+function escH(s){
+    return String(s == null ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function svgUse(id){
+    return `<svg class="ico"><use href="#${id}"/></svg>`;
+}
+function newId(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function showToast(msg, warn){
+    toast.textContent = msg;
+    toast.classList.toggle('warn', !!warn);
+    toast.classList.add('on');
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(() => toast.classList.remove('on'), 2400);
+}
+/* clipboard API fail trên file:// — có fallback execCommand */
+async function copyText(text){
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch(e){
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.cssText = 'position:fixed;top:-999px;opacity:0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return ok;
+        } catch(e2){ return false; }
+    }
+}
+function hlSafeAll(root){
+    if (!hasHljs) return;
+    root.querySelectorAll('pre code').forEach(el => {
+        try { hljs.highlightElement(el); } catch(e){}
+    });
+}
+const ICON_CHECK = '<polyline points="20 6 9 17 4 12"/>';
+const ICON_COPY  = '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+function setIcon(btn, icoId, inlinePaths){
+    const use = btn.querySelector('use');
+    if (use){ use.setAttribute('href', '#' + icoId); return; }
+    const svg = btn.querySelector('svg');
+    if (svg && inlinePaths) svg.innerHTML = inlinePaths;
+}
+
+/* ══════════════════════════════════════════
+   MARKDOWN — marked + DOMPurify + fallback offline
+══════════════════════════════════════════ */
+function codeCard(lang, code){
+    const id = 'pb-code-' + (++codeSeq);
+    return `<div class="code-wrap"><div class="code-header"><span class="code-lang">${escH(lang || 'text')}</span><button type="button" class="code-copy" data-copy="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_COPY}</svg><span data-t="copy">${escH(t('copy'))}</span></button></div><pre><code id="${id}">${escH(code == null ? '' : String(code))}</code></pre></div>`;
+}
+
+/* marked v12+: renderer.code nhận token {text, lang};
+   marked cũ: code(code, lang) — hỗ trợ cả hai (bản gốc luôn hiển thị "text") */
+if (hasMarked){
+    try {
+        marked.use({
+            gfm: true, breaks: true,
+            renderer: {
+                code(a, b){
+                    let text, lang;
+                    if (a && typeof a === 'object'){ text = a.text; lang = a.lang; }
+                    else { text = a; lang = b; }
+                    return codeCard(lang, text);
+                }
+            }
+        });
+    } catch(e){}
+}
+
+/* Fallback markdown mini khi không tải được marked (offline) */
+function mdInline(s){
+    return s
+        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+        .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
+        .replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+function mdBlock(seg){
+    const lines = seg.split('\n');
+    let html = '', list = null;
+    const closeList = () => { if (list){ html += '</' + list + '>'; list = null; } };
+    for (const raw of lines){
+        const ln = raw.trimEnd();
+        const h  = ln.match(/^(#{1,4})\s+(.+)$/);
+        const ul = ln.match(/^\s*[-*+]\s+(.+)$/);
+        const ol = ln.match(/^\s*\d+[.)]\s+(.+)$/);
+        const bq = ln.match(/^>\s?(.*)$/);
+        if (h){ closeList(); html += `<h${h[1].length}>${mdInline(escH(h[2]))}</h${h[1].length}>`; }
+        else if (ul){ if (list !== 'ul'){ closeList(); html += '<ul>'; list = 'ul'; } html += `<li>${mdInline(escH(ul[1]))}</li>`; }
+        else if (ol){ if (list !== 'ol'){ closeList(); html += '<ol>'; list = 'ol'; } html += `<li>${mdInline(escH(ol[1]))}</li>`; }
+        else if (bq){ closeList(); html += `<blockquote>${mdInline(escH(bq[1]))}</blockquote>`; }
+        else if (/^\s*(---+|\*\*\*+)\s*$/.test(ln)){ closeList(); html += '<hr>'; }
+        else if (ln.trim() === ''){ closeList(); }
+        else { closeList(); html += `<p>${mdInline(escH(ln)).replace(/\n/g,'<br>')}</p>`; }
+    }
+    closeList();
+    return html;
+}
+function miniMarkdown(src){
+    const parts = String(src == null ? '' : src).split('```');
+    let out = '';
+    for (let i = 0; i < parts.length; i++){
+        if (i % 2 === 1){
+            let code = parts[i], lang = '';
+            const nl = code.indexOf('\n');
+            if (nl > -1){
+                const f = code.slice(0, nl).trim();
+                if (/^[\w+#.-]{1,20}$/.test(f)){ lang = f; code = code.slice(nl + 1); }
+            }
+            out += codeCard(lang, code.replace(/\n$/, ''));
+        } else {
+            out += mdBlock(parts[i]);
+        }
+    }
+    return out;
+}
+/* Không có DOMPurify — lọc tối thiểu (script, on..., javascript:) */
+function poorSanitize(html){
+    return String(html)
+        .replace(/<(script|style|iframe|object|embed|form|link|meta)\b[\s\S]*?<\/\1\s*>/gi, '')
+        .replace(/<(script|style|iframe|object|embed|form|link|meta)\b[^>]*\/?>/gi, '')
+        .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+}
+function renderMD(src){
+    if (src == null || src === '') return '';
+    let html = '';
+    if (hasMarked){
+        try { html = marked.parse(String(src)); }
+        catch(e){ html = miniMarkdown(src); }
+    } else {
+        html = miniMarkdown(src);
+    }
+    if (hasPurify){
+        try { return DOMPurify.sanitize(html); } catch(e){ return poorSanitize(html); }
+    }
+    return poorSanitize(html);
+}
+
+/* Tách <thinking>/<think> — chịu được tag bị chẻ giữa 2 chunk stream */
+function splitTags(raw){
+    if (!raw) return { think: '', content: raw || '' };
+    const openM = raw.match(/<(thinking|think)>/);
+    if (!openM) return { think: '', content: raw };
+    const tag = openM[1];
+    const start = openM.index;
+    const before = raw.slice(0, start);
+    const closeIdx = raw.indexOf('</' + tag + '>', start);
+    if (closeIdx === -1){
+        return { think: raw.slice(start + tag.length + 2), content: before };
+    }
+    const inner = raw.slice(start + tag.length + 2, closeIdx);
+    const after = raw.slice(closeIdx + tag.length + 3);
+    const rest = splitTags(after);
+    return { think: inner + rest.think, content: before + rest.content };
+}
+
+/* ══════════════════════════════════════════
+   THEME — sổ nháp (sáng) / bảng phấn (tối)
+══════════════════════════════════════════ */
+const themeBtn = document.getElementById('theme-btn');
+function applyTheme(dark){
+    document.body.classList.toggle('dark', dark);
+    themeBtn.innerHTML = svgUse(dark ? 'ico-sun' : 'ico-moon');
+    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+}
+themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
+{
+    const saved = localStorage.getItem(THEME_KEY);
+    const dark = saved ? saved === 'dark'
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    applyTheme(dark);
+}
+
+/* ══════════════════════════════════════════
+   NGÔN NGỮ — cập nhật cả tin nhắn đã render
+══════════════════════════════════════════ */
+function refreshCharCount(){
+    const len = inputEl.value.length;
+    charCnt.textContent = len ? `${len} ${t('chars')}` : '';
+}
+function applyLang(){
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    document.getElementById('lang-btn').textContent = LANGS[langIdx];
+    document.getElementById('tb-think-lbl').textContent = t(thinkingOn ? 'think_on' : 'think_off');
+    inputEl.placeholder = t('placeholder');
+    refreshCharCount();
+    updateRail();
+}
+document.getElementById('lang-btn').addEventListener('click', () => {
+    langIdx = (langIdx + 1) % LANGS.length;
+    localStorage.setItem(LANG_KEY, String(langIdx));
+    applyLang();
+});
+
+/* ══════════════════════════════════════════
+   TOGGLE SUY NGHĨ / RAW MARKDOWN
+══════════════════════════════════════════ */
+const thinkingBtn = document.getElementById('thinking-btn');
+thinkingBtn.addEventListener('click', () => {
+    thinkingOn = !thinkingOn;
+    thinkingBtn.classList.toggle('active', thinkingOn);
+    document.getElementById('tb-think-lbl').textContent = t(thinkingOn ? 'think_on' : 'think_off');
+    showToast(thinkingOn ? t('think_on_t') : t('think_off_t'));
+});
+document.getElementById('md-btn').addEventListener('click', () => {
+    rawMarkdown = !rawMarkdown;
+    document.getElementById('md-btn').classList.toggle('active', rawMarkdown);
+    document.querySelectorAll('.md-rendered').forEach(el => el.classList.toggle('hide', rawMarkdown));
+    document.querySelectorAll('.md-raw').forEach(el => el.classList.toggle('show', rawMarkdown));
+});
+
+/* ══════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════ */
+document.getElementById('toggle-sb').addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+document.getElementById('close-sb').addEventListener('click', () => sidebar.classList.add('collapsed'));
+document.getElementById('sb-scrim').addEventListener('click', () => sidebar.classList.add('collapsed'));
+document.getElementById('new-chat-btn').addEventListener('click', newSession);
+document.getElementById('clear-btn').addEventListener('click', clearChat);
+
+function mobileCloseSb(){
+    if (window.innerWidth < 700) sidebar.classList.add('collapsed');
+}
+/* đồng bộ khi resize (bản gốc chỉ kiểm tra lúc load) */
+window.addEventListener('resize', () => {
+    sidebar.classList.toggle('collapsed', window.innerWidth < 700);
+});
+
+/* ══════════════════════════════════════════
+   SESSION — persist + chống tràn localStorage
+══════════════════════════════════════════ */
+function slimAttachments(){
+    sessions.forEach(s => (s.history || []).forEach(m => {
+        if (Array.isArray(m.attach)) m.attach.forEach(a => { if (a) delete a.dataUrl; });
+        if (Array.isArray(m.content)){
+            const parts = m.content.filter(p => p && p.type === 'text');
+            m.content = parts.length ? (parts.length === 1 ? parts[0] : parts) : '';
+        }
+    }));
+}
+function persist(){
+    const attempt = () => localStorage.setItem(STORE_KEY, JSON.stringify(sessions));
+    try { attempt(); return true; }
+    catch(e){
+        slimAttachments();
+        try { attempt(); showToast(t('quota_warn'), true); return true; } catch(e2){}
+        sessions = sessions.slice(0, 25);
+        try { attempt(); return true; } catch(e3){}
+        return false;
+    }
+}
+function saveSession(){
+    if (!sessionId || !history.length) return;
+    const idx = sessions.findIndex(s => s.id === sessionId);
+    const firstUser = history.find(m => m.role === 'user');
+    let title = '';
+    if (firstUser){
+        if (typeof firstUser.content === 'string') title = firstUser.content;
+        else if (Array.isArray(firstUser.content)){
+            const p = firstUser.content.find(x => x && x.type === 'text');
+            title = p ? (p.text || '') : '';
+        }
+    }
+    title = (title || t('new_chat')).trim().replace(/\s+/g, ' ').slice(0, 60);
+    const entry = { id: sessionId, title, history, ts: Date.now() };
+    if (idx >= 0) sessions[idx] = entry; else sessions.unshift(entry);
+    if (sessions.length > 60) sessions = sessions.slice(0, 60);
+    persist();
+    renderChatList();
+}
+function fmtTime(ts){
+    try { return new Date(ts).toLocaleString(); } catch(e){ return ''; }
+}
+function renderChatList(){
+    chatList.innerHTML = '';
+    if (!sessions.length){
+        chatList.innerHTML = `<div class="empty-list">${escH(t('no_chats'))}</div>`;
+        return;
+    }
+    sessions.forEach(s => {
+        const d = document.createElement('div');
+        d.className = 'chat-list-item' + (s.id === sessionId ? ' active' : '');
+        d.innerHTML = `<div class="cli-main"><div class="cli-title">${escH(s.title || t('new_chat'))}</div><div class="cli-time">${escH(fmtTime(s.ts))}</div></div><button type="button" class="cli-del" title="${escH(t('del_chat_confirm'))}">${svgUse('ico-trash')}</button>`;
+        d.addEventListener('click', () => loadSession(s.id));
+        d.querySelector('.cli-del').addEventListener('click', ev => {
+            ev.stopPropagation();
+            delSession(s.id);
+        });
+        chatList.appendChild(d);
+    });
+}
+function loadSession(id){
+    saveSession(); // lưu chat hiện tại trước khi rời
+    const s = sessions.find(x => x.id === id);
+    if (!s) return;
+    sessionId = id;
+    try { history = JSON.parse(JSON.stringify(s.history)); } catch(e){ history = []; }
+    rebuildChat();
+    renderChatList();
+    mobileCloseSb();
+}
+function newSession(){
+    saveSession();
+    sessionId = newId();
+    history = [];
+    renderChat([]);
+    updateRail();
+    renderChatList();
+    mobileCloseSb();
+}
+async function delSession(id){
+    if (!(await askConfirm(t('del_chat_confirm')))) return;
+    if (id === sessionId && streaming && abort) abort.abort();
+    sessions = sessions.filter(s => s.id !== id);
+    if (id === sessionId){
+        history = [];
+        sessionId = newId(); // stream đang chạy không ghi bậy vào chat mới
+        renderChat([]);
+        updateRail();
+    }
+    persist(); renderChatList();
+    showToast(t('deleted'));
+}
+async function clearChat(){
+    if (!history.length){ showToast(t('deleted')); return; }
+    if (!(await askConfirm(t('del_confirm')))) return;
+    if (streaming && abort) abort.abort();
+    history = [];
+    sessions = sessions.filter(s => s.id !== sessionId);
+    sessionId = newId();
+    persist(); renderChatList();
+    renderChat([]); updateRail();
+    showToast(t('deleted')); // FIX: bản gốc không lưu trạng thái đã xoá
+}
+
+/* ══════════════════════════════════════════
+   RENDER CHAT
+══════════════════════════════════════════ */
+function renderChat(h){
+    chatBox.innerHTML = '';
+    if (!h || !h.length) chatBox.appendChild(makeEmpty());
+}
+function makeEmpty(){
+    const d = document.createElement('div');
+    d.id = 'empty-s';
+    d.innerHTML = `<div class="doodle d1">${svgUse('ico-spark')}</div><div class="doodle d2">${svgUse('ico-spark')}</div><div class="bot-sticker">${svgUse('ico-bot')}</div><h2 data-t="greet">${escH(t('greet'))}</h2><p data-t="greet_sub">${escH(t('greet_sub'))}</p>`;
+    return d;
+}
+function rmEmpty(){
+    const e = document.getElementById('empty-s');
+    if (e) e.remove();
+}
+function rebuildChat(){
+    renderChat([]);
+    history.forEach(m => {
+        if (m.role === 'user'){
+            let text = '';
+            if (typeof m.content === 'string') text = m.content;
+            else if (Array.isArray(m.content)){
+                const p = m.content.find(x => x && x.type === 'text');
+                text = p ? (p.text || '') : '';
+            }
+            addUserMsg(text, Array.isArray(m.attach) ? m.attach : []);
+        } else if (m.role === 'assistant'){
+            let think = '', cnt = typeof m.content === 'string' ? m.content : '';
+            const tm = cnt.match(/^<thinking>([\s\S]*?)<\/thinking>\n*([\s\S]*)$/);
+            if (tm){ think = tm[1]; cnt = tm[2]; }
+            addAIMsg(cnt, think);
+        }
+    });
+    scrollBottom(true);
+    updateRail();
+}
+
+/* ══════════════════════════════════════════
+   SCROLL + RAIL
+══════════════════════════════════════════ */
+chatBox.addEventListener('scroll', () => {
+    const dist = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight;
+    goBottom.classList.toggle('on', dist > 60);
+    if (dist < 60) userScrolling = false;
+    else if (streaming) userScrolling = true;
+    updateRailVis();
+}, { passive: true });
+chatBox.addEventListener('touchstart', () => { if (streaming) userScrolling = true; }, { passive: true });
+chatBox.addEventListener('touchend', () => {
+    const dist = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight;
+    if (dist < 60) userScrolling = false;
+}, { passive: true });
+goBottom.addEventListener('click', () => { userScrolling = false; scrollBottom(true); });
+
+function scrollBottom(force){
+    if (!force && userScrolling) return;
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function updateRail(){
+    hideRailTip();
+    rail.innerHTML = '';
+    const msgs = chatBox.querySelectorAll('.message');
+    msgs.forEach((msg, i) => {
+        const isUser = msg.classList.contains('user');
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'rail-dot ' + (isUser ? 'user-dot' : 'ai-dot');
+        dot.dataset.i = i;
+        let preview = '';
+        const bubble = msg.querySelector('.msg-bubble');
+        if (bubble){
+            const clone = bubble.cloneNode(true);
+            clone.querySelectorAll('.code-header,.thumb-strip,.doc-chips,.thinking-block').forEach(n => n.remove());
+            const txt = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+            preview = txt.slice(0, 150);
+            if (txt.length > 150) preview += '…';
+        }
+        const role = isUser ? t('you') : t('ai');
+        dot.dataset.tip = `[${role}] ${preview}`;
+        dot.setAttribute('aria-label', dot.dataset.tip);
+        const gem = document.createElement('span');
+        gem.className = 'rail-diamond';
+        gem.setAttribute('aria-hidden', 'true');
+        dot.appendChild(gem);
+        dot.addEventListener('click', () => {
+            hideRailTip();
+            msg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        dot.addEventListener('mouseenter', () => showRailTip(dot));
+        dot.addEventListener('focus',      () => showRailTip(dot));
+        dot.addEventListener('mouseleave', hideRailTip);
+        dot.addEventListener('blur',       hideRailTip);
+        rail.appendChild(dot);
+    });
+    updateRailVis();
+}
+
+/* Tooltip dùng chung: định vị theo tọa độ thật của chấm, luôn kẹp trong
+   khung nhìn → không tràn mép, không bị #scroll-rail (overflow) cắt mất */
+function showRailTip(dot){
+    const txt = dot.dataset.tip || '';
+    if (!txt || !railTip){ hideRailTip(); return; }
+    railTip.textContent = txt;
+    railTip.classList.add('on');            // hiện trước để đo được kích thước thật
+    const d  = dot.getBoundingClientRect();
+    const tw = railTip.offsetWidth;
+    const th = railTip.offsetHeight;
+    let x = d.left - tw - 10;               // nảy sang trái, phủ lên vùng hội thoại
+    if (x < 8) x = 8;
+    let y = d.top + d.height / 2 - th / 2;
+    y = Math.max(8, Math.min(y, window.innerHeight - th - 8));
+    railTip.style.left = Math.round(x) + 'px';
+    railTip.style.top  = Math.round(y) + 'px';
+}
+function hideRailTip(){
+    if (railTip) railTip.classList.remove('on');
+}
+/* rail tự cuộn / cửa sổ đổi cỡ → vị trí chấm thay đổi, ẩn tooltip ngay */
+rail.addEventListener('scroll', hideRailTip, { passive: true });
+window.addEventListener('resize', hideRailTip);
+function updateRailVis(){
+    const rect = chatBox.getBoundingClientRect();
+    chatBox.querySelectorAll('.message').forEach((msg, i) => {
+        const r = msg.getBoundingClientRect();
+        const vis = r.top < rect.bottom && r.bottom > rect.top;
+        const dot = rail.querySelector('[data-i="' + i + '"]');
+        if (dot) dot.classList.toggle('vis-dot', vis);
+    });
+}
+
+/* ══════════════════════════════════════════
+   COPY — gắn bằng closure, không còn inline
+   onclick (bản gốc vỡ khi nội dung có dấu ")
+══════════════════════════════════════════ */
+function cpMsgBtn(btn, text, labelKey){
+    copyText(text).then(ok => {
+        if (!ok){ showToast(t('copy_fail'), true); return; }
+        const span = btn.querySelector('span');
+        setIcon(btn, 'ico-check', ICON_CHECK);
+        if (span) span.textContent = t('copied');
+        btn.classList.add('ok');
+        setTimeout(() => {
+            setIcon(btn, 'ico-copy', ICON_COPY);
+            if (span) span.textContent = t(labelKey);
+            btn.classList.remove('ok');
+        }, 1600);
+    });
+}
+document.addEventListener('click', e => {
+    const btn = e.target.closest('.code-copy');
+    if (!btn) return;
+    const codeEl = document.getElementById(btn.dataset.copy);
+    if (codeEl) cpMsgBtn(btn, codeEl.textContent, 'copy');
+});
+
+/* gập/mở khối suy nghĩ — delegation, không inline onclick */
+chatBox.addEventListener('click', e => {
+    const hdr = e.target.closest('.thinking-header');
+    if (!hdr) return;
+    const body = hdr.parentElement.querySelector('.thinking-content');
+    if (!body) return;
+    const hidden = body.classList.toggle('hidden');
+    hdr.classList.toggle('open', !hidden);
+});
+
+/* ══════════════════════════════════════════
+   TIN NHẮN
+══════════════════════════════════════════ */
+function addUserMsg(text, atts){
+    rmEmpty();
+    atts = Array.isArray(atts) ? atts.filter(Boolean) : [];
+    const d = document.createElement('div');
+    d.className = 'message user';
+    const imgs = atts.filter(a => a.kind === 'image' && a.dataUrl);
+    const docs = atts.filter(a => !(a.kind === 'image' && a.dataUrl));
+    let attHtml = '';
+    if (imgs.length) attHtml += `<div class="thumb-strip">${imgs.map(a => `<img src="${a.dataUrl}" alt="${escH(a.name)}">`).join('')}</div>`;
+    if (docs.length) attHtml += `<div class="doc-chips">${docs.map(a => `<span class="doc-chip">${svgUse('ico-file')}<span class="dc-name">${escH(a.name)}</span></span>`).join('')}</div>`;
+    d.innerHTML = `
+        <div class="msg-label">${svgUse('ico-user')}<span data-t="you">${escH(t('you'))}</span></div>
+        <div class="msg-bubble">${text ? escH(text) : ''}${attHtml}</div>
+        <div class="msg-actions"><button type="button" class="act-btn">${svgUse('ico-copy')}<span data-t="copy_all">${escH(t('copy_all'))}</span></button></div>`;
+    d.querySelector('.act-btn').addEventListener('click', ev => cpMsgBtn(ev.currentTarget, text || '', 'copy_all'));
+    chatBox.appendChild(d);
+    updateRail();
+    scrollBottom();
+    return d;
+}
+function addAIMsg(content, thinking){
+    rmEmpty();
+    content = content || '';
+    const d = document.createElement('div');
+    d.className = 'message assistant';
+    const rendered = content ? renderMD(content) : '';
+    const thinkHtml = thinking ? `
+        <div class="thinking-block">
+            <div class="thinking-header open"><span class="th-title">${svgUse('ico-pencil')}<span data-t="think_label">${escH(t('think_label'))}</span></span>${svgUse('ico-down')}</div>
+            <div class="thinking-content">${escH(thinking)}</div>
+        </div>` : '';
+    d.innerHTML = `
+        <div class="msg-label">${svgUse('ico-bot')}<span data-t="ai">${escH(t('ai'))}</span></div>
+        <div class="msg-bubble">
+            ${thinkHtml}
+            <div class="md-rendered${rawMarkdown ? ' hide' : ''}">${rendered}</div>
+            <div class="md-raw${rawMarkdown ? ' show' : ''}">${escH(content)}</div>
+        </div>
+        <div class="msg-actions"><button type="button" class="act-btn">${svgUse('ico-copy')}<span data-t="copy_all">${escH(t('copy_all'))}</span></button></div>`;
+    d.querySelector('.act-btn').addEventListener('click', ev => cpMsgBtn(ev.currentTarget, content, 'copy_all'));
+    chatBox.appendChild(d);
+    hlSafeAll(d);
+    updateRail();
+    scrollBottom();
+    return d;
+}
+
+/* ══════════════════════════════════════════
+   FILE ĐÍNH KÈM — bản gốc: chip hiện lên rồi
+   "bốc hơi", không gửi đi & không hiển thị.
+   Giờ: đọc file, gửi kèm API, hiển thị lại.
+══════════════════════════════════════════ */
+const TEXT_EXT = /\.(txt|md|markdown|json|csv|tsv|log|py|js|mjs|cjs|ts|jsx|tsx|html?|css|scss|xml|ya?ml|toml|ini|cfg|conf|sh|bash|zsh|c|h|cpp|hpp|java|rs|go|rb|php|sql|lua|dart|swift|kt)$/i;
+const MAX_FILE       = 10 * 1024 * 1024;
+const MAX_TEXT_INLINE = 200 * 1024;
+const MAX_TEXT_TOTAL  = 800 * 1024;
+
+function readAsDataURL(file){
+    return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = () => rej(r.error);
+        r.readAsDataURL(file);
+    });
+}
+function loadImage(src){
+    return new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = src;
+    });
+}
+async function maybeCompressImage(file){
+    const dataUrl = await readAsDataURL(file);
+    if (file.size <= 400 * 1024) return dataUrl;
+    try {
+        const img = await loadImage(dataUrl);
+        const maxDim = 1280;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        return cv.toDataURL('image/jpeg', 0.85);
+    } catch(e){ return dataUrl; }
+}
+async function processFile(file){
+    if (file.size > MAX_FILE){ showToast(t('file_big'), true); return null; }
+    if (file.type.startsWith('image/')){
+        let dataUrl = '';
+        try { dataUrl = await maybeCompressImage(file); } catch(e){ return null; }
+        return { name: file.name, kind: 'image', mime: file.type, dataUrl };
+    }
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)){
+        let dataUrl = '';
+        try { dataUrl = await readAsDataURL(file); } catch(e){ return null; }
+        return { name: file.name, kind: 'pdf', mime: 'application/pdf', dataUrl };
+    }
+    if (file.type.startsWith('text/') || TEXT_EXT.test(file.name) || !file.type){
+        let text = '';
+        try { text = await file.text(); } catch(e){ return null; }
+        return { name: file.name, kind: 'text', mime: file.type, text: text.slice(0, MAX_TEXT_INLINE) };
+    }
+    return { name: file.name, kind: 'binary', mime: file.type };
+}
+function addChip(file){
+    if (pending.some(p => p.file === file)) return;
+    const uid = 'f' + (++uidSeq);
+    const rec = { uid, file, meta: null };
+    rec.promise = processFile(file).then(meta => { rec.meta = meta; return meta; }).catch(() => null);
+    pending.push(rec);
+    const isImg = file.type.startsWith('image/');
+    const chip = document.createElement('div');
+    chip.className = 'fchip' + (isImg ? ' img-chip' : '');
+    chip.dataset.uid = uid;
+    chip.innerHTML = `${isImg ? '<img alt="">' : svgUse('ico-file')}<span class="fn">${escH(file.name)}</span><button type="button" class="frm" data-uid="${uid}" aria-label="Bỏ file">${svgUse('ico-close')}</button>`;
+    if (isImg){
+        const url = URL.createObjectURL(file);
+        rec.objUrl = url;
+        chip.querySelector('img').src = url;
+    }
+    fileStrip.appendChild(chip);
+    fileStrip.classList.add('on');
+}
+/* FIX: bản gốc xoá theo tên file — trùng tên xoá nhầm cả file khác */
+fileStrip.addEventListener('click', e => {
+    const frm = e.target.closest('.frm');
+    if (!frm) return;
+    const uid = frm.dataset.uid;
+    const rec = pending.find(p => p.uid === uid);
+    if (rec && rec.objUrl) URL.revokeObjectURL(rec.objUrl);
+    pending = pending.filter(p => p.uid !== uid);
+    const chip = frm.closest('.fchip');
+    if (chip) chip.remove();
+    if (!fileStrip.children.length) fileStrip.classList.remove('on');
+});
+document.getElementById('upload-btn').addEventListener('click', () => fileInp.click());
+fileInp.addEventListener('change', () => {
+    Array.from(fileInp.files || []).forEach(addChip);
+    fileInp.value = '';
+});
+/* kéo-thả & dán ảnh */
+['dragover','drop'].forEach(evt => window.addEventListener(evt, e => {
+    e.preventDefault();
+    if (evt === 'drop' && e.dataTransfer && e.dataTransfer.files.length){
+        Array.from(e.dataTransfer.files).forEach(addChip);
+    }
+}));
+inputEl.addEventListener('paste', e => {
+    const files = e.clipboardData && e.clipboardData.files;
+    if (files && files.length){ e.preventDefault(); Array.from(files).forEach(addChip); }
+});
+
+function buildUserMessage(text, atts){
+    let fullText = text;
+    let budget = MAX_TEXT_TOTAL;
+    atts.forEach(a => {
+        if (a && a.kind === 'text' && a.text){
+            const cut = a.text.slice(0, Math.min(a.text.length, budget));
+            budget -= cut.length;
+            fullText += `\n\n[file: ${a.name}]\n\`\`\`\n${cut}${cut.length < a.text.length ? '\n... (truncated)' : ''}\n\`\`\``;
+        }
+    });
+    const parts = [{ type: 'text', text: fullText }];
+    atts.forEach(a => {
+        if (!a) return;
+        if (a.kind === 'image' && a.dataUrl) parts.push({ type: 'image_url', image_url: { url: a.dataUrl } });
+        if (a.kind === 'pdf' && a.dataUrl)   parts.push({ type: 'file', file: { filename: a.name, file_data: a.dataUrl } });
+    });
+    const attach = atts.filter(Boolean).map(a => ({
+        name: a.name, kind: a.kind,
+        dataUrl: a.kind === 'image' ? a.dataUrl : undefined
+    }));
+    return { content: parts.length > 1 ? parts : fullText, attach };
+}
+
+/* ══════════════════════════════════════════
+   INPUT
+══════════════════════════════════════════ */
+inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 175) + 'px';
+    refreshCharCount();
+});
+/* FIX: bản gốc không chặn Enter khi đang gõ IME (composition) */
+inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+        e.preventDefault();
+        if (!streaming) send();
+    }
+});
+sendBtn.addEventListener('click', () => { if (!streaming) send(); });
+stopBtn.addEventListener('click', () => { if (abort) abort.abort(); });
+
+function setStream(on){
+    streaming = on;
+    sendBtn.style.display = on ? 'none' : 'flex';
+    stopBtn.style.display = on ? 'flex' : 'none';
+    if (!on){ abort = null; userScrolling = false; inputEl.focus({ preventScroll: true }); }
+}
+
+/* ══════════════════════════════════════════
+   GỬI / STREAM
+   FIX gộp: tag <thinking> chẻ chunk, SSE \r\n,
+   data: không cách, flush TextDecoder, reply
+   không rơi nhầm session khác, partial được
+   lưu khi bấm Dừng, JSON non-stream.
+══════════════════════════════════════════ */
+async function send(){
+    if (streaming) return;
+    const text = inputEl.value.trim();
+    if (!text && !pending.length) return;
+
+    const atts = (await Promise.all(pending.map(p => p.promise))).filter(Boolean);
+    pending.forEach(p => { if (p.objUrl) URL.revokeObjectURL(p.objUrl); });
+    pending = [];
+    fileStrip.innerHTML = '';
+    fileStrip.classList.remove('on');
+
+    const { content, attach } = buildUserMessage(text, atts);
+
+    addUserMsg(text, attach);            // FIX: file giờ hiển thị lại trong bong bóng
+    history.push({ role: 'user', content, attach });
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    charCnt.textContent = '';
+    saveSession();                        // FIX: autosave — F5 không mất câu hỏi
+
+    rmEmpty();
+    const aiDiv = document.createElement('div');
+    aiDiv.className = 'message assistant';
+    const mySid = sessionId;              // chốt session — không rơi nhầm chỗ khác
+    const CURSOR = '<span class="cur"></span>';
+    aiDiv.innerHTML = `
+        <div class="msg-label">${svgUse('ico-bot')}<span data-t="ai">${escH(t('ai'))}</span></div>
+        <div class="msg-bubble">
+            <div class="thinking-block" style="display:none">
+                <div class="thinking-header open"><span class="th-title">${svgUse('ico-pencil')}<span data-t="think_label">${escH(t('think_label'))}</span></span>${svgUse('ico-down')}</div>
+                <div class="thinking-content"></div>
+            </div>
+            <div class="md-rendered${rawMarkdown ? ' hide' : ''}">${CURSOR}</div>
+            <div class="md-raw${rawMarkdown ? ' show' : ''}"></div>
+        </div>
+        <div class="msg-actions" style="opacity:0"><button type="button" class="act-btn">${svgUse('ico-copy')}<span data-t="copy_all">${escH(t('copy_all'))}</span></button></div>`;
+    chatBox.appendChild(aiDiv);
+
+    const tkBlock = aiDiv.querySelector('.thinking-block');
+    const tkBody  = aiDiv.querySelector('.thinking-content');
+    const ctEl    = aiDiv.querySelector('.md-rendered');
+    const rwEl    = aiDiv.querySelector('.md-raw');
+    const cpBtn   = aiDiv.querySelector('.act-btn');
+    const actRow  = aiDiv.querySelector('.msg-actions');
+
+    updateRail();
+    scrollBottom();
+    setStream(true);
+    abort = new AbortController();
+    userScrolling = false;
+
+    let raw = '', reasonThink = '';
+    let streamError = null, stopped = false;
+    let paintTimer = null, lastPaint = 0;
+
+    function doRender(){
+        if (!ctEl.isConnected) return;
+        const split = splitTags(raw);
+        ctEl.innerHTML = (split.content ? renderMD(split.content) : '') + CURSOR;
+        rwEl.textContent = split.content;
+        if ((reasonThink + split.think).trim()){
+            tkBlock.style.display = 'block';
+            tkBody.textContent = reasonThink + split.think;
+        }
+        scrollBottom();
+    }
+    /* throttle ~90ms, không highlight giữa chừng (bản gốc highlight lại mỗi frame) */
+    function schedRender(){
+        if (paintTimer) return;
+        const wait = Math.max(0, 90 - (performance.now() - lastPaint));
+        paintTimer = setTimeout(() => { paintTimer = null; lastPaint = performance.now(); doRender(); }, wait);
+    }
+    function handleLine(line){
+        line = line.replace(/\r$/, '');            // FIX: SSE \r\n
+        if (!line.startsWith('data:')) return;
+        const data = line.slice(5).trim();         // FIX: "data:" không dấu cách
+        if (!data || data === '[DONE]') return;
+        let json; try { json = JSON.parse(data); } catch(e){ return; }
+        const delta = (json.choices && json.choices[0] && json.choices[0].delta) || {};
+        const rc = delta.reasoning_content || delta.reasoning || '';
+        if (typeof rc === 'string' && rc){
+            reasonThink += rc;
+            if (tkBlock.isConnected){
+                tkBlock.style.display = 'block';
+                tkBody.textContent = reasonThink;
+            }
+            scrollBottom();
+        }
+        const c = delta.content;
+        if (typeof c === 'string' && c){ raw += c; schedRender(); }
+    }
+
+    try {
+        const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model: MODEL_NAME,
+                messages: history,
+                stream: true,
+                ...(thinkingOn ? { thinking: { type: 'enabled', budget_tokens: THINK_BUDGET } } : {})
+            }),
+            signal: abort.signal
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('application/json')){
+            /* server trả JSON thường dù stream:true */
+            const data = await res.json();
+            const msg = (data.choices && data.choices[0] && data.choices[0].message) || {};
+            reasonThink = msg.reasoning_content || msg.reasoning || '';
+            raw = msg.content || '';
+        } else {
+            const reader  = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = '';
+            while (true){
+                const { done, value } = await reader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const lines = buf.split('\n');
+                buf = lines.pop();
+                for (const line of lines) handleLine(line);
+            }
+            buf += decoder.decode();               // FIX: flush ký tự cuối
+            if (buf) handleLine(buf);
+        }
+    } catch(e){
+        if (e && e.name === 'AbortError') stopped = true;
+        else streamError = e;
+    } finally {
+        if (paintTimer) clearTimeout(paintTimer);
+        setStream(false);
+
+        const split = splitTags(raw);
+        const fullThink = (reasonThink + split.think).trim();
+        const content = split.content.replace(/^\s+/, '');
+        const detached = !ctEl.isConnected;
+
+        if (ctEl.isConnected){
+            if (streamError){
+                ctEl.innerHTML = `<p class="err-line">${svgUse('ico-alert')} ${escH(t('err_connect'))}: ${escH((streamError.message || ''))}</p>`;
+                rwEl.textContent = '';
+            } else {
+                ctEl.innerHTML = content ? renderMD(content) : `<em class="no-content" data-t="no_content">${escH(t('no_content'))}</em>`;
+                if (stopped) ctEl.insertAdjacentHTML('beforeend', `<p class="stop-note">${escH(t('err_stop'))}</p>`);
+                rwEl.textContent = content;
+                if (fullThink){ tkBlock.style.display = 'block'; tkBody.textContent = fullThink; }
+                hlSafeAll(ctEl);
+            }
+            cpBtn.addEventListener('click', ev => cpMsgBtn(ev.currentTarget, content, 'copy_all'));
+            actRow.style.opacity = '';
+        }
+
+        if (!streamError){
+            /* FIX: bấm Dừng giờ vẫn lưu phần đã tạo (bản gốc vứt hết) */
+            let stored = content;
+            if (fullThink) stored = `<thinking>${fullThink}</thinking>\n\n${stored}`;
+            if (stored.trim()) commitAssistant(mySid, stored, detached);
+        }
+        updateRail();
+        scrollBottom(true);
+    }
+}
+
+function commitAssistant(sid, stored, detached){
+    if (sid === sessionId){
+        history.push({ role: 'assistant', content: stored });
+        saveSession();
+        if (detached) rebuildChat();   // người dùng quay lại đúng session này
+    } else {
+        /* FIX: bản gốc đẩy reply vào lịch sử session SAI (session mới vừa load) */
+        const s = sessions.find(x => x.id === sid);
+        if (s){
+            s.history.push({ role: 'assistant', content: stored });
+            s.ts = Date.now();
+            persist();
+        }
+    }
+}
+
+/* ══════════════════════════════════════════
+   MODAL XÁC NHẬN (thay confirm() native)
+══════════════════════════════════════════ */
+const modal = document.getElementById('modal');
+let modalResolve = null;
+function askConfirm(text){
+    document.getElementById('modal-text').textContent = text;
+    modal.classList.add('on');
+    document.getElementById('scrim').classList.add('on');
+    return new Promise(res => { modalResolve = res; });
+}
+function closeModal(val){
+    if (modalResolve){ modalResolve(val); modalResolve = null; }
+    modal.classList.remove('on');
+    document.getElementById('scrim').classList.remove('on');
+}
+document.getElementById('modal-ok').addEventListener('click', () => closeModal(true));
+document.getElementById('modal-cancel').addEventListener('click', () => closeModal(false));
+document.getElementById('scrim').addEventListener('click', () => closeModal(false));
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal.classList.contains('on')) closeModal(false);
+});
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+(function init(){
+    /* di chuyển dữ liệu từ key của bản Neon AI cũ */
+    try {
+        if (!sessions.length && !localStorage.getItem(STORE_KEY)){
+            const old = JSON.parse(localStorage.getItem('neonai_chats') || '[]');
+            if (Array.isArray(old) && old.length){
+                sessions = old.filter(s => s && Array.isArray(s.history));
+                persist();
+            }
+        }
+    } catch(e){}
+
+    sessionId = newId();
+    if (window.innerWidth < 700) sidebar.classList.add('collapsed');
+    applyLang();
+    renderChatList();
+
+    /* FIX: bản gốc chỉ lưu khi có tin nhắn AI — F5 mất cả đoạn chat hiện tại */
+    window.addEventListener('beforeunload', () => saveSession());
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveSession();
+    });
+})();
+</script>
+</body>
+</html>

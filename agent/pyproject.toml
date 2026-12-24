@@ -1,0 +1,12 @@
+[project]
+name = "labmate"
+version = "0.1.0"
+description = "An autonomous local AI agent for automating deployments, remote SSH server operations, and database lab workflows via natural language."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.4",
+    "openai>=3.76.1",
+    "paramiko>=5.1.0",
+    "pydantic>=2.14.4",
+    "uvicorn>=0.58.0",
+]

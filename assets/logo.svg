@@ -1,0 +1,39 @@
+<svg width="116" height="116" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LabMate Logo">
+  <defs>
+    <pattern id="paper-dots" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.85" fill="#1A1A1A" fill-opacity="0.1"/>
+    </pattern>
+  </defs>
+
+  <!-- Hard Neo-Brutalist Offset Shadow -->
+  <rect x="13" y="13" width="100" height="100" rx="24" fill="#1A1A1A"/>
+
+  <!-- Warm Cream Paper Card (Centered at 57, 57) -->
+  <rect x="7" y="7" width="100" height="100" rx="24" fill="#FBF7EE" stroke="#1A1A1A" stroke-width="3.5"/>
+  <rect x="9" y="9" width="96" height="96" rx="22" fill="url(#paper-dots)"/>
+
+  <!-- Floating 4-Point Sparkles -->
+  <path d="M24 23L25.6 27.4L30 29L25.6 30.6L24 35L22.4 30.6L18 28L22.4 27.4L24 23Z" fill="#F4C944" stroke="#1A1A1A" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M91 80L92.2 83.3L95.5 84.5L92.2 85.7L91 89L89.8 85.7L86.5 84.5L89.8 83.3L91 80Z" fill="#818CF8"/>
+
+  <!-- Antenna (Centered on X=57) -->
+  <path d="M57 34V25" stroke="#E25B3A" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="57" cy="21.5" r="4.2" fill="#F4C944" stroke="#1A1A1A" stroke-width="2.5"/>
+
+  <!-- Side Ears (Symmetric around X=57) -->
+  <rect x="26" y="50" width="4.5" height="15" rx="2.25" fill="#F4C944" stroke="#1A1A1A" stroke-width="2"/>
+  <rect x="83.5" y="50" width="4.5" height="15" rx="2.25" fill="#F4C944" stroke="#1A1A1A" stroke-width="2"/>
+
+  <!-- Square Robot Head Frame (Width=48, Height=48, X=33 to 81, Y=34 to 82, center=57) -->
+  <rect x="33" y="34" width="48" height="48" rx="12" fill="#FFFFFF" stroke="#E25B3A" stroke-width="3.5"/>
+
+  <!-- Inner Visor (Width=34, Height=24, X=40 to 74, Y=42 to 66, center=57) -->
+  <rect x="40" y="42" width="34" height="24" rx="6" fill="#FBF7EE" stroke="#1A1A1A" stroke-width="2.2"/>
+
+  <!-- Terminal Prompt Eyes (> _) -->
+  <path d="M46.5 50L51.5 54L46.5 58" stroke="#E25B3A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M57 58H66.5" stroke="#1A1A1A" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- Mouth / Status Bar (Centered on X=57) -->
+  <path d="M50 74H64" stroke="#E25B3A" stroke-width="3" stroke-linecap="round"/>
+</svg>
