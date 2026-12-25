@@ -1,0 +1,88 @@
+# LabMate User Guide
+
+This guide explains how to configure, run, and manage data in **LabMate** (both in development mode and as the standalone Windows Portable release `LabMate.exe`).
+
+---
+
+## 1. Prerequisites
+
+1. **Local LLM Server (`llama.cpp` / Ollama / LM Studio):**
+   - Must expose an OpenAI-compatible `/v1/chat/completions` endpoint with tool-calling (`--jinja`) enabled.
+   - If using the bundled `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local environment and start the server (default: `http://127.0.0.1:8080`).
+
+2. **Remote UNIX/Linux/BSD Server:**
+   - Accessible over SSH (`port 22` or custom port).
+   - For PostgreSQL tools (`inspect_pg_dump`, `run_psql`), ensure `pg_restore` and `psql` are installed on the remote host.
+
+3. **Windows Runtime:**
+   - Windows 10/11 with **Microsoft Edge WebView2 Runtime** (pre-installed on modern Windows).
+
+---
+
+## 2. Launching LabMate
+
+### Option A: Standalone Portable Executable (`LabMate.exe`)
+1. Extract `LabMate-v1.0.0-win64.zip` to any folder (e.g., `D:\Apps\LabMate-Portable\`).
+2. Double-click **`LabMate.exe`**.
+3. Wait 3–8 seconds on first launch while the single-file bundle extracts its runtime. A native desktop window (`1180×820`) will open automatically with no console window.
+
+### Option B: Development Mode (`uv`)
+```powershell
+cd agent
+uv sync
+uv run python main.py
+```
+
+---
+
+## 3. Configuring LLM & SSH Connections
+
+On first launch, SSH starts disconnected (`SSH: DISCONNECTED` badge in the top bar) and the **Settings** modal opens automatically. You can also open it anytime via the **gear icon** in the toolbar.
+
+### LLM Settings
+- **Base URL:** Local inference endpoint (e.g., `http://127.0.0.1:8080`).
+- **API Key:** Any placeholder string for local servers (e.g., `sk-no-key`).
+- **Model:** Model identifier served by your LLM backend (e.g., `qwen3.5-9b`).
+
+### SSH & PostgreSQL Settings
+- **SSH Host / Port / Username:** Remote server login details.
+- **SSH Password:** Held in **RAM only** for the active session and **never saved to disk**. You will re-enter it when restarting the app.
+- **DB Host / Default DB:** Target PostgreSQL host (from the remote server's perspective, usually `localhost`) and default database name.
+
+Click **Connect & Save** to persist non-sensitive settings and establish the SSH/SFTP session.
+
+---
+
+## 4. Portable `data/` Directory Layout
+
+LabMate stores all runtime files inside a single **`data/`** folder created next to `LabMate.exe` (or inside `agent/data/` in dev mode):
+
+```text
+LabMate-Portable/
+├── LabMate.exe
+└── data/
+    ├── config.json          # Saved LLM & SSH/DB settings (excludes password)
+    ├── webview_profile/     # Persistent WebView2 storage (chat history, UI theme, language)
+    └── download/            # Destination folder for files downloaded via `download_file`
+```
+
+- **100% Portable:** Copy the entire `LabMate-Portable/` folder to another drive or Windows machine to carry your settings, chat history, and downloaded files with you.
+- **Safe Downloads:** When asking the AI to download remote files, they are always saved inside `data/download/` with path-traversal protection enforced.
+
+---
+
+## 5. Extending with Custom Tools (`@tool` IoC — Development Mode Only)
+
+> **Note:** Custom tool modules are supported when running LabMate from source in **Development Mode**. To bundle custom tools into a standalone executable, rebuild `LabMate.exe` after adding your module.
+
+To add new capabilities in Development Mode:
+1. Create a new Python module inside `agent/tools/` (e.g., `agent/tools/docker.py`).
+2. Decorate your function with `@tool(name=..., description=..., parameters=...)` from `tools.registry`.
+3. Declare runtime dependencies (`ssh: SSHSession`, `settings: Settings`) as function parameters — the IoC container automatically injects them at execution time.
+4. Set `requires_ssh=False` in `@tool(...)` if the tool runs purely locally on Windows without needing an active SSH session.
+
+---
+
+## 6. Clean Shutdown
+
+Simply close the LabMate window using the **`X`** button. LabMate automatically closes active SFTP/SSH connections and terminates the background server process cleanly without leaving orphan processes in Task Manager.
