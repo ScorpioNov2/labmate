@@ -1,6 +1,6 @@
-# Windows Portable Build Guide (`LabMate.exe`)
+# Windows Build Guide (Portable ZIP & Setup Installer)
 
-This document describes how to package **LabMate** (`agent/` + `chatbox/` + `assets/`) into a standalone single-file Windows executable (`LabMate.exe`) and release archive.
+This document describes how to package **LabMate** (`agent/` + `chatbox/` + `assets/`) into both a standalone Portable release (`LabMate-v<Version>-win64.zip`) and a Windows Setup installer (`LabMate-Setup-v<Version>-win64.exe`).
 
 ---
 
@@ -8,6 +8,11 @@ This document describes how to package **LabMate** (`agent/` + `chatbox/` + `ass
 
 - **OS:** Windows 10 or Windows 11 (64-bit)
 - **Package Manager:** [uv](https://astral.sh) installed and available in `PATH`
+- **Installer Compiler (Optional — required for Setup `.exe`):** [Inno Setup 6](https://jrsoftware.org)
+  ```powershell
+  winget install --id JRSoftware.InnoSetup -e --accept-package-agreements --accept-source-agreements
+  ```
+  > **Note:** Restart your PowerShell terminal after installation if `ISCC.exe` is not immediately recognized in `PATH`.
 - **Repository Structure:**
   ```text
   <repo>/
@@ -23,8 +28,10 @@ This document describes how to package **LabMate** (`agent/` + `chatbox/` + `ass
   │   └── favicon.svg        # Vector icon
   ├── assets/
   │   └── logo.ico           # Multi-DPI executable & window icon (16–256 px)
-  └── scripts/
-      └── build.ps1          # Automated build & packaging script
+  ├── scripts/
+  │   ├── build.ps1          # Automated build & packaging script
+  │   └── installer.iss      # Inno Setup 6 configuration
+  └── LICENSE
   ```
 
 ---
@@ -49,32 +56,34 @@ Open **PowerShell** at the repository root and run:
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
 
-To specify a custom release version:
+To specify a custom release version (defaults to `1.0.0` if omitted):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Version "1.0.1"
 ```
 
 ### What `scripts/build.ps1` Does
-1. **Validates Files:** Verifies `agent/main.py`, `agent/desktop.py`, `agent/tools/__init__.py`, `chatbox/*`, and `assets/logo.ico`.
+1. **Validates Files:** Verifies `agent/main.py`, `agent/desktop.py`, `agent/tools/__init__.py`, `chatbox/*`, `assets/logo.ico`, and `LICENSE`.
 2. **Stops Running Instances:** Terminates any open `LabMate.exe` process to prevent file-lock errors.
 3. **Syncs Dependencies:** Runs `uv sync` and ensures `pyinstaller` is installed in `agent/`.
 4. **Packages Executable:** Invokes PyInstaller with `--onefile --noconsole --noupx`, bundles `chatbox/` and `assets/logo.ico`, and collects `webview`, `tools`, `clr`, and `pythonnet`.
 5. **Assembles Portable Release:** Creates `dist/LabMate-Portable/LabMate.exe` + an empty `data/` folder, then compresses everything into `dist/LabMate-v<Version>-win64.zip`.
+6. **Compiles Setup Installer:** Invokes Inno Setup 6 (`ISCC.exe`) with `scripts/installer.iss` to produce `dist/LabMate-Setup-v<Version>-win64.exe` (skips gracefully if Inno Setup 6 is not installed).
 
 ---
 
 ## 4. Acceptance Testing Checklist
 
-After building, test `LabMate.exe` in a clean directory outside the repository:
+After building, test both release artifacts in a clean environment outside the repository:
 
-1. Copy `dist\LabMate-Portable\LabMate.exe` to a clean temporary directory outside the repository (e.g., `%TEMP%\LabMateTest\`) and double-click to launch.
-2. Confirm the native `pywebview` window opens (`1180×820`, `#F6F0E1` background) with no console window and crisp icons on both the title bar and Windows Taskbar.
-3. Drag window edges to verify minimum dimensions lock smoothly at `640×480` without flickering.
-4. Confirm `data\config.json` (without password) and `data\webview_profile\` are created next to `LabMate.exe`.
-5. Connect to an SSH server via **Settings**, send a test prompt, restart `LabMate.exe`, and verify chat history persists.
-6. Run a `download_file` tool call and verify the downloaded file lands inside `data\download\`.
-7. Close the window (`X` button) and verify in **Task Manager** that `LabMate.exe` exits completely.
+1. **Portable Release:** Copy `dist\LabMate-Portable\LabMate.exe` to a clean temporary directory outside the repository (e.g., `%TEMP%\LabMateTest\`) and double-click to launch.
+2. **Setup Installer:** Run `dist\LabMate-Setup-v<Version>-win64.exe` and confirm it installs into `%LocalAppData%\Programs\LabMate` without requiring Administrator privileges, creating Start Menu and optional Desktop shortcuts.
+3. **Window & Icons:** Confirm the native `pywebview` window opens (`1180×820`, `#F6F0E1` background) with no console window and crisp icons on both the title bar and Windows Taskbar.
+4. **Minimum Dimensions:** Drag window edges to verify minimum dimensions lock smoothly at `640×480` without flickering.
+5. **Persistence & Tools:** Confirm `data\config.json` (without password) and `data\webview_profile\` are created next to `LabMate.exe`.
+6. **SSH & Chat History:** Connect to an SSH server via **Settings**, send a test prompt, restart `LabMate.exe`, and verify chat history persists.
+7. **File Download Sandbox:** Run a `download_file` tool call and verify the downloaded file lands strictly inside `data\download\`.
+8. **Clean Exit & Uninstall:** Close the window (`X` button) and verify in **Task Manager** that `LabMate.exe` exits completely; uninstalling via Windows Settings cleanly removes `{app}\data`.
 
 ---
 
@@ -82,3 +91,4 @@ After building, test `LabMate.exe` in a clean directory outside the repository:
 
 - **Missing Module / Startup Crash in `.exe`:** Run PyInstaller manually without `--noconsole` from `agent/` (`uv run pyinstaller --onefile --noupx ... main.py`) and launch `dist\LabMate.exe` from PowerShell to inspect the Python traceback.
 - **Stale UI After Rebuilding:** Ensure `chatbox/index.html` was saved before running `scripts\build.ps1`, and delete `data\webview_profile\` if cached assets persist.
+- **Setup `.exe` Not Generated:** Confirm Inno Setup 6 is installed and `ISCC.exe` is available in your system `PATH` (or in `C:\Program Files (x86)\Inno Setup 6\`).
