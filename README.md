@@ -13,10 +13,10 @@ Jot your task down in plain language — LabMate runs shell commands, transfers 
 [![Python](https://img.shields.io/badge/Python-3.11+-E25B3A?style=flat&logo=python&logoColor=white)](https://python.org)
 [![uv](https://img.shields.io/badge/uv-package%20manager-F4C944?style=flat&logo=astral&logoColor=1A1A1A)](https://astral.sh)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-1A1A1A?style=flat&logo=fastapi&logoColor=FBF7EE)](https://fastapi.tiangolo.com)
+[![pywebview](https://img.shields.io/badge/pywebview-Desktop%20UI-F4C944?style=flat)](https://pywebview.flowrl.com)
 [![llama.cpp](https://img.shields.io/badge/llama.cpp-Local%20LLM-E25B3A?style=flat)](https://github.com/ggml-org/llama.cpp)
 [![Paramiko](https://img.shields.io/badge/SSH%20%2F%20SFTP-Paramiko-1A1A1A?style=flat&logo=linux&logoColor=FBF7EE)](https://www.paramiko.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-psql%20%2F%20pg__restore-E25B3A?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Frontend](https://img.shields.io/badge/UI-Vanilla%20HTML%2FJS-F4C944?style=flat&logo=html5&logoColor=1A1A1A)](#3-launch-chatbox-ui-chatbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1A1A1A?style=flat)](LICENSE)
 
 </div>
@@ -29,10 +29,12 @@ Jot your task down in plain language — LabMate runs shell commands, transfers 
 - [Key Features](#key-features)
 - [Built-in Tools](#built-in-tools)
 - [Quick Start](#quick-start)
+  - [Prerequisites](#prerequisites)
   - [1. Configure & Launch Local LLM (`llm/`)](#1-configure--launch-local-llm-llm)
-  - [2. Configure & Start Agent Proxy (`agent/`)](#2-configure--start-agent-proxy-agent)
-  - [3. Launch Chatbox UI (`chatbox/`)](#3-launch-chatbox-ui-chatbox)
+  - [2. Launch LabMate Desktop App (`agent/`)](#2-launch-labmate-desktop-app-agent)
+  - [3. Connect via Settings UI](#3-connect-via-settings-ui)
 - [Example Prompts](#example-prompts)
+- [Documentation](#documentation)
 - [License](#license)
 
 </details>
@@ -41,40 +43,57 @@ Jot your task down in plain language — LabMate runs shell commands, transfers 
 
 ## Overview & Objectives
 
-**LabMate** pairs a lightweight, paper-inspired chat interface with local Large Language Models (`llama.cpp`) to control remote UNIX/Linux/BSD servers over SSH. Instead of manually running repetitive shell commands or transferring files over SFTP, you simply describe your goal in plain language.
+**LabMate** pairs a lightweight, paper-inspired desktop chat interface (`pywebview`) with local Large Language Models (`llama.cpp`) to control remote UNIX/Linux/BSD servers over SSH. Instead of manually running repetitive shell commands or transferring files over SFTP, you simply describe your goal in plain language.
 
 - **100% Local & Private:** Powered by local GGUF models via `llama.cpp` — no external cloud APIs or third-party data sharing required.
-- **Interactive SSH Session:** Prompts for your SSH password once at startup and maintains a persistent, secure Paramiko/SFTP connection.
+- **Native Desktop & Portable Ready:** Launches a standalone WebView2 desktop window with persistent local chat history and zero external browser dependency.
+- **In-App SSH Configuration:** Configure your LLM endpoint and SSH/PostgreSQL credentials directly inside the **Settings** modal — passwords stay in RAM only and are never written to disk.
 - **Real-Time Observability:** Streams every tool call, command argument, exit code, and `STDOUT`/`STDERR` output inside clean collapsible blocks right in the chat UI.
 
 ---
 
 ## Architecture
 
-`labmate` is organized into three decoupled, lightweight modules:
+`labmate` is organized into decoupled, lightweight modules:
 
 ```text
 labmate/
-├── assets/
-│   └── logo.svg            # Brand logo
-├── agent/                  # FastAPI OpenAI-compatible proxy & SSH/SFTP tool executor
-│   ├── .gitignore
-│   ├── .python-version
-│   ├── main.py
+├── assets/                 # Brand vector & multi-DPI application icons
+│   ├── logo.ico
+│   └── logo.svg
+├── agent/                  # FastAPI backend, pywebview desktop shell & IoC tool engine
+│   ├── main.py             # Primary entry point
+│   ├── server.py           # Default configuration & application wiring
+│   ├── api.py              # FastAPI routes (/api/config, /api/connect, /v1/chat/completions)
+│   ├── agent.py            # LLM agent loop & SSE streaming
+│   ├── config.py           # Portable config.json persistence
+│   ├── desktop.py          # Native pywebview window & background Uvicorn runner
+│   ├── paths.py            # Portable resource & data/ path resolver
+│   ├── ssh.py              # Persistent Paramiko SSH/SFTP session manager
+│   ├── tools/              # Extensible @tool decorator & IoC registry
+│   │   ├── __init__.py
+│   │   ├── registry.py
+│   │   ├── shell.py
+│   │   ├── postgres.py
+│   │   └── transfer.py
 │   ├── pyproject.toml
-│   ├── server.py
 │   └── uv.lock
 ├── chatbox/                # Zero-build Paper-style Web UI rendering SSE & tool logs
-│   └── index.html
+│   ├── index.html
+│   ├── favicon.ico
+│   └── favicon.svg
+├── docs/                   # Build & usage guides
 ├── llm/                    # Local LLM inference server launcher (llama.cpp)
 │   └── run_llm.bat
+├── scripts/                # Windows Portable build & packaging scripts
+│   └── build.ps1
 ├── LICENSE                 # MIT License
 └── README.md
 ```
 
-1. **`llm/` (Port `8000`):** Runs `llama-server` with `--jinja` tool-calling support enabled.
-2. **`agent/` (Port `8001`):** Acts as an intelligent middleware proxy. It intercepts chat completions, injects operational system context, executes real SSH/SFTP actions on the remote host, and formats execution logs for the UI.
-3. **`chatbox/`:** A standalone browser UI (`index.html`) with chat history, thinking toggle, and live Markdown/tool-log rendering.
+1. **`llm/` (Default Port `8080`):** Runs `llama-server` with `--jinja` tool-calling support enabled.
+2. **`agent/` (Port `8001`):** Runs both the FastAPI middleware proxy and the native `pywebview` desktop window. Intercepts chat completions, dispatches `@tool` actions over SSH/SFTP via an IoC container, and streams execution logs to the UI.
+3. **`chatbox/`:** Embedded Paper-style Web UI (`index.html`) served directly by FastAPI with persistent `localStorage` chat history, light/dark themes, thinking toggle, and live Markdown/tool-log rendering.
 
 ---
 
@@ -93,12 +112,12 @@ labmate/
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <b>Loop & Safety Guardrails</b><br/>
-      Built-in circuit breaker automatically detects and halts execution if an identical command repeats 3 times, preventing runaway loops.
+      <b>Extensible IoC Tool Registry</b><br/>
+      Register new agent capabilities cleanly with the <code>@tool</code> decorator — dependencies like SSH sessions and settings are auto-injected at runtime.
     </td>
     <td width="50%" valign="top">
-      <b>Isolated Environment</b><br/>
-      Managed cleanly with <code>uv</code> — zero global package pollution, reproducible lockfile, and instant teardown.
+      <b>Loop & Safety Guardrails</b><br/>
+      Built-in circuit breaker automatically detects and halts execution if an identical command repeats 3 times, preventing runaway loops.
     </td>
   </tr>
 </table>
@@ -111,7 +130,7 @@ labmate/
 | :--- | :--- |
 | `run_ssh` | Executes shell commands on the remote server for environment checks, process management, and service startup. |
 | `upload_folder` | Compresses a local file or directory into `.zip`, uploads via SFTP, and extracts it on the remote host. |
-| `download_file` | Downloads logs, configs, or generated artifacts from the remote server to your local machine. |
+| `download_file` | Downloads logs, configs, or generated artifacts from the remote server into `data/download/` with path-traversal protection. |
 | `inspect_pg_dump` | Parses PostgreSQL custom `.dump` files using `pg_restore` to list schemas/tables or preview sample rows. |
 | `run_psql` | Executes SQL queries directly against a remote PostgreSQL database using `psql`. |
 
@@ -120,7 +139,7 @@ labmate/
 ## Quick Start
 
 ### Prerequisites
-- **Local Machine** with GPU/CPU capable of running `llama.cpp`
+- **Local Machine** (Windows 10/11 with Edge WebView2 runtime) capable of running `llama.cpp`
 - **[uv](https://astral.sh)** installed (`pip install uv` or via system package manager)
 - SSH access to a **remote UNIX/Linux/BSD server**
 
@@ -130,19 +149,19 @@ Open `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local 
 cd llm
 run_llm.bat
 ```
-*The inference server will listen on `http://127.0.0.1:8000`.*
+*The inference server will listen on `http://127.0.0.1:8080`.*
 
-### 2. Start Agent Proxy (`agent/`)
-Open `agent/server.py`, configure your remote SSH variables (`SSH_HOST`, `SSH_PORT`, `SSH_USER`), then sync dependencies and launch the proxy:
+### 2. Launch LabMate Desktop App (`agent/`)
+Sync dependencies and start the desktop application from `agent/`:
 ```powershell
 cd agent
 uv sync
-uv run python server.py
+uv run python main.py
 ```
-*Enter your SSH password when prompted. The Agent Proxy will listen on `http://127.0.0.1:8001`.*
+*LabMate starts the local proxy on `http://127.0.0.1:8001` and opens the native desktop window automatically.*
 
-### 3. Launch Chatbox UI (`chatbox/`)
-Open `chatbox/index.html` in any modern browser, verify the API endpoint points to `http://127.0.0.1:8001`, and start assigning tasks.
+### 3. Connect via Settings UI
+Click the **Settings** (gear) icon in the top bar (or use the modal that opens automatically on first launch), enter your **LLM Endpoint** and **SSH / PostgreSQL** details, and click **Connect & Save**.
 
 ---
 
@@ -150,7 +169,14 @@ Open `chatbox/index.html` in any modern browser, verify the API endpoint points 
 
 - *"Check system resources, running processes, and open ports on the remote server."*
 - *"Deploy my local project folder `C:\path\to\project` to `~/my-app` on the server and start it on port `8085`."*
-- *"Download the application log file `~/my-app/app.log` to `C:\path\to\logs\app.log`."*
+- *"Download the application log file `~/my-app/app.log` into `data/download/app.log`."*
+
+---
+
+## Documentation
+
+- **[User Guide (`docs/USAGE.md`)](docs/USAGE.md)** — Detailed walkthrough of the UI, Settings configuration, and portable `data/` directory.
+- **[Windows Build Guide (`docs/BUILD.md`)](docs/BUILD.md)** — Instructions for packaging `LabMate.exe` into a standalone Windows Portable release using `scripts/build.ps1`.
 
 ---
 
