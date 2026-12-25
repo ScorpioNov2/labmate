@@ -4,12 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#F6F0E1" id="meta-theme-color">
     <title>Paperbot · Sổ nháp AI</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="icon" href="./favicon.ico" sizes="any">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,600;1,9..144,900&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,600;1,9..144,900&family=Space+Grotesk:wght@400;500;600;700&family=Patrick+Hand&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
     <!-- ═══ SPRITE ICON (path SVG, không emoji) ═══ -->
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -87,6 +89,18 @@
         <symbol id="ico-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 6 9.5 12 4 18"/><line x1="12.5" y1="18" x2="20" y2="18"/>
         </symbol>
+        <symbol id="ico-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </symbol>
+        <symbol id="ico-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+        </symbol>
+        <symbol id="ico-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+        </symbol>
     </svg>
 
     <style>
@@ -122,7 +136,7 @@
 
             --font-ui: 'Space Grotesk', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
             --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-            --font-hand: 'Caveat', 'Segoe Script', cursive;
+            --font-hand: 'Patrick Hand', 'Segoe Script', cursive;
             --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
         }
         body.dark{
@@ -155,6 +169,8 @@
         body{
             margin:0; padding:0;
             display:flex;
+            min-width: 480px;
+            min-height: 360px;
             height:100vh; height:100dvh;
             overflow:hidden;
             font-family: var(--font-ui);
@@ -342,7 +358,7 @@
            (Firefox) mới nhận scrollbar-* chuẩn qua điều kiện @supports này;
            Chromium/WebKit bỏ qua khối nên giữ nguyên thanh vuông mảnh như v2. */
         @supports not selector(::-webkit-scrollbar){
-            #chat-list, #chat-container, #user-input{ scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
+            #chat-list, #chat-container, #user-input, #cfg-body{ scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
             .md-rendered .pre-scroll{ scrollbar-width:thin; scrollbar-color:#4A4437 transparent; }
             .ktx-block{ scrollbar-width:thin; scrollbar-color:var(--ink-soft) transparent; }
         }
@@ -671,8 +687,11 @@
             white-space:pre-wrap; overflow-wrap:anywhere;
         }
         .td-prompt{ opacity:.55; margin-right:7px; user-select:none; }
+        /* nhãn tay viết phía trên các tham số phụ còn lại của tool
+           (vd dbname: netadm) — hết cảnh "dòng xám chả biết từ đâu ra" */
+        .td-sec-label.td-args-lbl{ margin:9px 0 4px; font-size:15.5px; opacity:.92; }
         .td-extra{
-            margin-top:6px; font-family:var(--font-mono); font-size:11px;
+            margin-top:0; font-family:var(--font-mono); font-size:11px;
             color:var(--ink-soft); line-height:1.5;
             white-space:pre-wrap; overflow-wrap:anywhere;
         }
@@ -870,8 +889,9 @@
 
         #file-inp{ display:none; }
 
-        #input-hints{ display:flex; justify-content:space-between; margin-top:7px; padding:0 4px; }
+        #input-hints{ display:flex; justify-content:space-between; align-items:baseline; margin-top:7px; padding:0 4px; }
         #input-hints span{ font-size:11px; color:var(--ink-soft); }
+        #build-ver{ font-size:10px; letter-spacing:.03em; opacity:.8; font-family:var(--font-mono); user-select:none; }
 
         /* ═══ NÚT XUỐNG CUỐI ═══ */
         #go-bottom{
@@ -985,6 +1005,109 @@
         .mbtn:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--shadow); }
         .mbtn.ghost{ background:var(--paper2); color:var(--ink); }
         .mbtn.danger{ background:var(--danger); color:#FFF5F2; }
+        .mbtn.brand{ background:var(--brand); color:#FFF5F2; }
+        .mbtn:disabled{ opacity:.55; cursor:wait; transform:none !important; box-shadow:3px 3px 0 var(--shadow); }
+
+        /* ═══ BADGE TRẠNG THÁI SSH ═══ */
+        #ssh-badge{
+            font-family:var(--font-mono); font-size:10.5px; font-weight:600;
+            letter-spacing:.04em; white-space:nowrap; flex-shrink:0;
+            padding:5px 10px; border-radius:8px;
+            border:2px solid var(--danger);
+            cursor:pointer;
+            box-shadow:2px 2px 0 var(--shadow);
+            transition: transform .12s, box-shadow .12s, background .15s, color .15s, border-color .15s;
+        }
+        #ssh-badge.ok{ color:var(--ok); border-color:var(--ok); background:rgba(23,138,76,.09); }
+        #ssh-badge.bad{ color:var(--danger); border-color:var(--danger); background:rgba(215,38,61,.09); }
+        #ssh-badge:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--shadow); }
+        #ssh-badge:active{ transform:translate(1px,1px); box-shadow:0 0 0 var(--shadow); }
+
+        /* ═══ MODAL CÀI ĐẶT (LLM + SSH) ═══ */
+        #cfg-scrim{ position:fixed; inset:0; background:var(--scrim); display:none; z-index:1100; }
+        #cfg-scrim.on{ display:block; }
+        #cfg-modal{
+            position:fixed; inset:0; display:none;
+            align-items:center; justify-content:center;
+            z-index:1200;
+        }
+        #cfg-modal.on{ display:flex; }
+        #cfg-card{
+            width:min(94vw, 560px); max-height:88vh;
+            display:flex; flex-direction:column;
+            background:var(--paper);
+            border:3px solid var(--line);
+            border-radius:18px;
+            box-shadow:8px 8px 0 var(--shadow);
+            padding:22px 24px;
+            animation: pop .3s cubic-bezier(.2,.9,.3,1.2);
+        }
+        #cfg-head{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+        #cfg-head svg{ width:24px; height:24px; color:var(--brand); flex-shrink:0; }
+        #cfg-title{ font-family:var(--font-display); font-weight:900; font-size:21px; color:var(--ink); }
+        /* KHÔNG đặt scrollbar-width trực tiếp: Chromium 121+ sẽ dùng nó mà bỏ qua
+           toàn bộ ::-webkit-scrollbar bên dưới, vẽ lại thanh cuộn Windows bo tròn —
+           đúng lỗi đã gặp ở #chat-list/#chat-container (fallback Firefox nằm trong
+           khối @supports phía trên) */
+        #cfg-body{ overflow-y:auto; padding:2px 6px 0 2px; }
+        #cfg-body::-webkit-scrollbar{ width:6px; }
+        #cfg-body::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+        #cfg-body::-webkit-scrollbar-track{ background:transparent; }
+        #cfg-body::-webkit-scrollbar-corner{ background:transparent; }
+        #cfg-body::-webkit-scrollbar-thumb{ background:var(--ink-soft); border-radius:0; }
+        #cfg-body::-webkit-scrollbar-thumb:hover{ background:var(--ink); }
+        .cfg-group{ background:var(--paper2); border:2px solid var(--line); border-radius:12px; padding:13px 14px 14px; margin-bottom:12px; }
+        .cfg-group-label{
+            font-family:var(--font-hand); font-size:19px; font-weight:700;
+            color:var(--ink-soft); transform:rotate(-.5deg);
+            width:max-content; margin-bottom:9px;
+        }
+        .cfg-grid{ display:grid; grid-template-columns:1fr 1fr; gap:9px 10px; }
+        .cfg-field{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+        .cfg-field.full{ grid-column:1 / -1; }
+        .cfg-field label{ font-size:11px; font-weight:600; color:var(--ink-soft); letter-spacing:.02em; }
+        .cfg-field input{
+            font-family:var(--font-mono); font-size:12.8px; color:var(--ink);
+            background:var(--paper);
+            border:2px solid var(--line); border-radius:9px;
+            padding:8px 10px; outline:none; width:100%;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .cfg-field input:focus{ border-color:var(--brand); box-shadow:2px 2px 0 var(--shadow); }
+        .cfg-pass{ position:relative; }
+        .cfg-pass input{ padding-right:38px; }
+        /* Edge tự chèn thêm con mắt "hiện mật khẩu" của Windows vào MỌI ô
+           password (pseudo ::-ms-reveal) → ô có 2 con mắt cạnh nhau.
+           Tắt con mắt Edge, giữ con mắt theme riêng của app (.cfg-eye).
+           Chrome/Firefox không có ::-ms-reveal nên không bị ảnh hưởng. */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear{
+            -webkit-appearance:none; appearance:none;
+            display:none; width:0; height:0; margin:0; padding:0;
+        }
+        .cfg-eye{
+            position:absolute; right:5px; top:50%; transform:translateY(-50%);
+            width:27px; height:27px; border:none; border-radius:7px;
+            background:transparent; color:var(--ink-soft);
+            display:flex; align-items:center; justify-content:center;
+            cursor:pointer;
+        }
+        .cfg-eye:hover{ color:var(--ink); background:var(--dot); }
+        .cfg-eye svg{ width:15px; height:15px; }
+        .cfg-note{
+            background:var(--note); color:var(--note-ink);
+            border:1.5px solid var(--line); border-radius:8px;
+            padding:4px 12px; margin-top:10px;
+            font-family:var(--font-hand); font-size:16px; font-weight:600;
+            transform:rotate(-.4deg); width:max-content; max-width:100%;
+        }
+        #cfg-foot{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+        .cfg-err{
+            display:none; margin-top:12px; gap:7px; align-items:center;
+            color:var(--danger); font-size:13px; font-weight:600; line-height:1.45;
+        }
+        .cfg-err.on{ display:flex; }
+        .cfg-err svg{ width:15px; height:15px; flex-shrink:0; }
 
         /* ═══ RESPONSIVE ═══ */
         @media (max-width: 700px){
@@ -994,6 +1117,7 @@
             #brand{ font-size:19px; }
             #topbar{ padding:10px 12px; gap:6px; }
             .icon-btn{ width:33px; height:33px; border-radius:9px; }
+            #ssh-badge{ font-size:9.5px; padding:4px 8px; letter-spacing:.02em; }
             #thinking-btn span{ display:none; }
             #thinking-btn{ padding:0; width:33px; }
             #chat-container{ padding:18px 14px 16px; }
@@ -1049,6 +1173,8 @@
             </div>
         </div>
 
+        <button id="ssh-badge" class="bad" type="button" title="SSH">SSH</button>
+
         <button class="icon-btn active" id="thinking-btn" title="Thinking">
             <svg class="ico"><use href="#ico-brain"/></svg>
             <span id="tb-think-lbl">Suy nghĩ</span>
@@ -1059,6 +1185,9 @@
         <button class="icon-btn" id="lang-btn" title="VI / EN / RU">VI</button>
         <button class="icon-btn" id="theme-btn" title="Sáng / Tối">
             <svg class="ico"><use href="#ico-moon"/></svg>
+        </button>
+        <button class="icon-btn" id="settings-btn" type="button" title="Settings">
+            <svg class="ico"><use href="#ico-gear"/></svg>
         </button>
         <button class="icon-btn danger" id="clear-btn" title="Xoá chat">
             <svg class="ico"><use href="#ico-trash"/></svg>
@@ -1102,6 +1231,7 @@
             </div>
             <div id="input-hints">
                 <span id="char-count"></span>
+                <span id="build-ver" title="Phiên bản chatbox UI — dùng để kiểm tra đang chạy bản mới (chatbox/index.html) hay bản cũ sau khi build">UI 2026.12.25 r2</span>
                 <span data-t="shortcut">Enter gửi · Shift+Enter xuống dòng</span>
             </div>
         </div>
@@ -1124,6 +1254,76 @@
     </div>
 </div>
 
+<!-- ══ MODAL CÀI ĐẶT (LLM endpoint + SSH & PostgreSQL) ══ -->
+<div id="cfg-scrim"></div>
+<div id="cfg-modal" role="dialog" aria-modal="true">
+    <div id="cfg-card">
+        <div id="cfg-head">
+            <svg class="ico"><use href="#ico-gear"/></svg>
+            <div id="cfg-title" data-t="settings_title">Cài đặt</div>
+        </div>
+        <div id="cfg-body">
+            <div class="cfg-group">
+                <div class="cfg-group-label" data-t="cfg_llm">LLM cục bộ</div>
+                <div class="cfg-grid">
+                    <div class="cfg-field full">
+                        <label data-t="cfg_llm_url">Base URL</label>
+                        <input id="cfg-url" type="text" spellcheck="false" placeholder="http://127.0.0.1:8000/v1">
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_llm_model">Tên model</label>
+                        <input id="cfg-model" type="text" spellcheck="false" placeholder="qwen3.5-9b">
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_llm_key">API Key</label>
+                        <input id="cfg-key" type="text" spellcheck="false" placeholder="sk-no-key">
+                    </div>
+                </div>
+            </div>
+            <div class="cfg-group">
+                <div class="cfg-group-label" data-t="cfg_ssh">SSH &amp; PostgreSQL từ xa</div>
+                <div class="cfg-grid">
+                    <div class="cfg-field">
+                        <label data-t="cfg_ssh_host">SSH Host</label>
+                        <input id="cfg-host" type="text" spellcheck="false" placeholder="192.168.1.100">
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_ssh_port">Port</label>
+                        <input id="cfg-port" type="number" min="1" max="65535" spellcheck="false" placeholder="22">
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_ssh_user">Username</label>
+                        <input id="cfg-user" type="text" spellcheck="false" autocomplete="off" placeholder="ubuntu">
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_ssh_pass">Mật khẩu SSH</label>
+                        <div class="cfg-pass">
+                            <input id="cfg-pass" type="password" autocomplete="new-password" placeholder="........">
+                            <button type="button" class="cfg-eye" id="cfg-eye" aria-label="Show / hide password">
+                                <svg class="ico"><use href="#ico-eye"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_ssh_dbhost">DB Host</label>
+                        <input id="cfg-dbhost" type="text" spellcheck="false" placeholder="localhost">
+                    </div>
+                    <div class="cfg-field">
+                        <label data-t="cfg_ssh_dbname">DB mặc định</label>
+                        <input id="cfg-dbname" type="text" spellcheck="false" placeholder="postgres">
+                    </div>
+                </div>
+                <div class="cfg-note" data-t="cfg_pass_note">Mật khẩu chỉ giữ trong RAM phiên chạy — không ghi xuống file.</div>
+            </div>
+        </div>
+        <div class="cfg-err" id="cfg-err"><svg class="ico"><use href="#ico-alert"/></svg><span id="cfg-err-text"></span></div>
+        <div id="cfg-foot">
+            <button class="mbtn ghost" id="cfg-cancel" data-t="confirm_no">Huỷ</button>
+            <button class="mbtn brand" id="cfg-save" data-t="cfg_connect">Kết nối &amp; Lưu</button>
+        </div>
+    </div>
+</div>
+
 <!-- Tooltip dùng chung cho scroll-rail (fixed trên body → không bị rail cắt) -->
 <div id="rail-tip" role="tooltip"></div>
 
@@ -1141,8 +1341,11 @@
 /* ══════════════════════════════════════════
    CONFIG
 ══════════════════════════════════════════ */
-const API_URL    = 'http://127.0.0.1:8001/v1/chat/completions';
-const MODEL_NAME = 'local-model';
+const BUILD_VER  = '2026.12.25 r2';   /* nhãn kiểm tra bản chatbox — khớp #build-ver dưới ô nhập */
+console.log('%cPaperbot chatbox ' + BUILD_VER + '%c — thấy dòng này nghĩa là đang chạy file index.html MỚI (Ctrl+F5 nếu giao diện cũ).', 'color:#E25B3A;font-weight:bold', '');
+const API_BASE   = 'http://127.0.0.1:8001';          /* LabMate server (FastAPI) */
+const API_URL    = API_BASE + '/v1/chat/completions';
+let   MODEL_NAME = 'local-model';                     /* đồng bộ từ /api/config */
 const THINK_BUDGET = 8000;
 const STORE_KEY  = 'paperbot_chats';
 const THEME_KEY  = 'paperbot_theme';
@@ -1188,12 +1391,32 @@ const T = {
     err_connect: ['Lỗi kết nối','Connection error','Ошибка подключения'],
     think_label: ['Bản nháp · suy nghĩ','Draft · thinking','Черновик · размышления'],
     cmd_label : ['Lệnh','Command','Команда'],
+    args_label: ['Tham số','Parameters','Параметры'],
     out_label : ['Kết quả','Result','Результат'],
     think_on_t : ['Đã bật suy nghĩ','Thinking enabled','Мышление включено'],
     think_off_t: ['Đã tắt suy nghĩ','Thinking disabled','Мышление выключено'],
     no_chats   : ['Chưa có chat nào','No chats yet','Чатов пока нет'],
     quota_warn : ['Bộ nhớ đầy — đã bỏ dữ liệu file đính kèm','Storage full — attachment data dropped','Память заполнена — данные вложений удалены'],
     file_big   : ['File quá lớn (tối đa 10MB)','File too large (max 10MB)','Файл слишком большой (макс. 10МБ)'],
+    settings_title: ['Cài đặt','Settings','Настройки'],
+    cfg_llm    : ['LLM cục bộ','Local LLM','Локальный LLM'],
+    cfg_llm_url: ['Base URL','Base URL','Base URL'],
+    cfg_llm_model: ['Tên model','Model name','Имя модели'],
+    cfg_llm_key: ['API Key','API Key','API-ключ'],
+    cfg_ssh    : ['SSH & PostgreSQL từ xa','Remote SSH & PostgreSQL','Удалённый SSH и PostgreSQL'],
+    cfg_ssh_host: ['SSH Host','SSH Host','SSH-хост'],
+    cfg_ssh_port: ['Port','Port','Порт'],
+    cfg_ssh_user: ['Username','Username','Пользователь'],
+    cfg_ssh_pass: ['Mật khẩu SSH','SSH password','Пароль SSH'],
+    cfg_ssh_dbhost: ['DB Host','DB Host','Хост БД'],
+    cfg_ssh_dbname: ['DB mặc định','Default DB','База по умолчанию'],
+    cfg_pass_note: ['Mật khẩu chỉ giữ trong RAM phiên chạy — không ghi xuống file.','Password is kept in RAM for this session only — never written to disk.','Пароль хранится только в ОЗУ текущей сессии — не записывается на диск.'],
+    cfg_connect: ['Kết nối & Lưu','Connect & Save','Подключить и сохранить'],
+    cfg_connecting: ['Đang kết nối...','Connecting...','Подключение...'],
+    cfg_ssh_on : ['SSH: ĐÃ KẾT NỐI','SSH: CONNECTED','SSH: ПОДКЛЮЧЁН'],
+    cfg_ssh_off: ['SSH: CHƯA KẾT NỐI','SSH: DISCONNECTED','SSH: ОТКЛЮЧЁН'],
+    cfg_need_ssh: ['Cần kết nối SSH trước — hãy nhập cấu hình trong Cài đặt','Connect SSH first — enter your settings','Сначала подключите SSH — заполните настройки'],
+    cfg_ok     : ['Đã kết nối SSH','SSH connected','SSH подключён'],
 };
 function t(k){ return (T[k] && T[k][langIdx]) || ''; }
 
@@ -1210,6 +1433,7 @@ let pending      = [];   // file đang chờ gửi: {uid, file, promise, meta, o
 let uidSeq       = 0;
 let codeSeq      = 0;
 let sessionId    = null;
+let sshOk        = null;   /* null = chưa biết (đang tải / server cũ), false = mất kết nối, true = đã kết nối */
 
 let sessions = [];
 try { sessions = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch(e){ sessions = []; }
@@ -1688,7 +1912,7 @@ function restoreDetails(root, snaps){
    khối nào thì giữ nguyên, trạng thái xem là bất khả xâm phạm.
 ══════════════════════════════════════════ */
 const TOOL_KINDS = ['skill','tool','cmd','command','run','exec','execute','lenh','cong cu','function','ham','script','api','bash','shell','ssh','terminal','python','agent'];
-const TOOL_CMD_KEYS = ['command','cmd','script','code'];
+const TOOL_CMD_KEYS = ['command','cmd','script','code','sql','query','dump_path','remote_path','local_path'];
 function tdNorm(s){
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 }
@@ -1753,10 +1977,16 @@ function decorateDetails(root){
                     }
                 } catch(e){}
                 if (!cmd) cmd = raw;
+                /* không tách được key lệnh (tool lạ) → hộp vàng đã chứa nguyên JSON args,
+                   tuyệt đối không echo lại các cặp key:value bên dưới — chống lặp lệnh */
+                if (cmd === raw) extra = [];
                 if (cmd){
                     const sec = document.createElement('div');
                     sec.className = 'td-sec';
-                    sec.innerHTML = `<div class="td-sec-label" data-t="cmd_label">${escH(t('cmd_label'))}</div><div class="td-cmd-box"><code>${fromCmdKey ? '<span class="td-prompt">$</span>' : ''}${escH(cmd)}</code></div>${extra.length ? `<div class="td-extra">${escH(extra.join('\n'))}</div>` : ''}`;
+                    /* các cặp key:value còn lại của tool (vd dbname: netadm) hiển thị
+                       dưới nhãn "Tham số" riêng — người dùng biết ngay đó là tham số
+                       AI truyền kèm lệnh, không phải chữ lọt vào từ đâu */
+                    sec.innerHTML = `<div class="td-sec-label" data-t="cmd_label">${escH(t('cmd_label'))}</div><div class="td-cmd-box"><code>${fromCmdKey ? '<span class="td-prompt">$</span>' : ''}${escH(cmd)}</code></div>${extra.length ? `<div class="td-sec-label td-args-lbl" data-t="args_label">${escH(t('args_label'))}</div><div class="td-extra">${escH(extra.join('\n'))}</div>` : ''}`;
                     p.replaceWith(sec);
                 }
                 break;
@@ -1778,9 +2008,13 @@ function decorateDetails(root){
    THEME — sổ nháp (sáng) / bảng phấn (tối)
 ══════════════════════════════════════════ */
 const themeBtn = document.getElementById('theme-btn');
+const metaThemeColor = document.getElementById('meta-theme-color');
 function applyTheme(dark){
     document.body.classList.toggle('dark', dark);
     themeBtn.innerHTML = svgUse(dark ? 'ico-sun' : 'ico-moon');
+    if (metaThemeColor) {
+        metaThemeColor.content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    }
     localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
 }
 themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
@@ -1803,6 +2037,7 @@ function applyLang(){
     document.getElementById('lang-btn').textContent = LANGS[langIdx];
     document.getElementById('tb-think-lbl').textContent = t(thinkingOn ? 'think_on' : 'think_off');
     inputEl.placeholder = t('placeholder');
+    setSshBadge(sshOk);   /* badge theo kịp khi đổi ngôn ngữ */
     refreshCharCount();
     updateRail();
 }
@@ -2346,6 +2581,8 @@ function setStream(on){
 ══════════════════════════════════════════ */
 async function send(){
     if (streaming) return;
+    /* server báo mất kết nối SSH → mở Cài đặt thay vì gửi vào khoảng trống */
+    if (sshOk === false){ openSettings(); showToast(t('cfg_need_ssh'), true); return; }
     const text = inputEl.value.trim();
     if (!text && !pending.length) return;
 
@@ -2595,6 +2832,129 @@ document.addEventListener('keydown', e => {
 });
 
 /* ══════════════════════════════════════════
+   CÀI ĐẶT — LLM endpoint + SSH, đồng bộ server
+   GET /api/config (đọc cấu hình + trạng thái SSH)
+   POST /api/connect (lưu cấu hình, kết nối lại SSH)
+══════════════════════════════════════════ */
+const API_CFG_URL     = API_BASE + '/api/config';
+const API_CONNECT_URL = API_BASE + '/api/connect';
+const cfgModal  = document.getElementById('cfg-modal');
+const cfgScrim  = document.getElementById('cfg-scrim');
+const cfgSaveBtn = document.getElementById('cfg-save');
+const cfgErrBox = document.getElementById('cfg-err');
+const cfgErrTxt = document.getElementById('cfg-err-text');
+
+function setSshBadge(ok){
+    sshOk = ok;
+    const b = document.getElementById('ssh-badge');
+    if (!b) return;
+    b.classList.toggle('ok', ok === true);
+    b.classList.toggle('bad', ok !== true);
+    b.textContent = t(ok === true ? 'cfg_ssh_on' : 'cfg_ssh_off');
+}
+function openSettings(){
+    cfgErrBox.classList.remove('on');
+    cfgModal.classList.add('on');
+    cfgScrim.classList.add('on');
+}
+function closeSettings(){
+    cfgModal.classList.remove('on');
+    cfgScrim.classList.remove('on');
+}
+function showCfgErr(msg){
+    cfgErrTxt.textContent = msg;
+    cfgErrBox.classList.add('on');
+}
+function fillCfgForm(cfg){
+    const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+    if (cfg.llm){
+        set('cfg-url',   cfg.llm.base_url);
+        set('cfg-model', cfg.llm.model);
+        set('cfg-key',   cfg.llm.api_key);
+        if (cfg.llm.model) MODEL_NAME = cfg.llm.model;   /* request chat gửi đúng model đã cấu hình */
+    }
+    if (cfg.ssh){
+        set('cfg-host',   cfg.ssh.host);
+        set('cfg-port',   cfg.ssh.port);
+        set('cfg-user',   cfg.ssh.username);
+        set('cfg-dbhost', cfg.ssh.db_host);
+        set('cfg-dbname', cfg.ssh.default_db);
+    }
+    /* mật khẩu không bao giờ được trả về — ô nhập giữ nguyên trống */
+}
+async function loadConfig(auto){
+    try {
+        const r = await fetch(API_CFG_URL);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const cfg = await r.json();
+        fillCfgForm(cfg);
+        const connected = !!(cfg.status && cfg.status.ssh_connected);
+        setSshBadge(connected);
+        if (auto && !connected) openSettings();   /* spec: chưa kết nối → tự mở Cài đặt */
+        return cfg;
+    } catch(e){
+        /* server cũ / lỗi mạng — trạng thái không xác định, không chặn chat */
+        return null;
+    }
+}
+async function saveSettings(){
+    cfgSaveBtn.disabled = true;
+    cfgSaveBtn.textContent = t('cfg_connecting');
+    cfgErrBox.classList.remove('on');
+    try {
+        const res = await fetch(API_CONNECT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                llm: {
+                    base_url: document.getElementById('cfg-url').value.trim(),
+                    model:    document.getElementById('cfg-model').value.trim(),
+                    api_key:  document.getElementById('cfg-key').value.trim()
+                },
+                ssh: {
+                    host:       document.getElementById('cfg-host').value.trim(),
+                    port:       parseInt(document.getElementById('cfg-port').value, 10) || 22,
+                    username:   document.getElementById('cfg-user').value.trim(),
+                    password:   document.getElementById('cfg-pass').value,
+                    db_host:    document.getElementById('cfg-dbhost').value.trim(),
+                    default_db: document.getElementById('cfg-dbname').value.trim()
+                }
+            })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok){
+            setSshBadge(true);
+            showToast(data.message || t('cfg_ok'));
+            closeSettings();
+            loadConfig(false);          /* tải lại model vừa lưu để đồng bộ request */
+        } else {
+            setSshBadge(false);
+            showCfgErr(data.error || ('HTTP ' + res.status));
+        }
+    } catch(e){
+        showCfgErr(t('err_connect') + ': ' + (e.message || e));
+    } finally {
+        cfgSaveBtn.disabled = false;
+        cfgSaveBtn.textContent = t('cfg_connect');
+    }
+}
+document.getElementById('settings-btn').addEventListener('click', openSettings);
+document.getElementById('ssh-badge').addEventListener('click', openSettings);
+document.getElementById('cfg-cancel').addEventListener('click', closeSettings);
+cfgScrim.addEventListener('click', closeSettings);
+cfgSaveBtn.addEventListener('click', saveSettings);
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && cfgModal.classList.contains('on')) closeSettings();
+});
+/* con mắt ẩn/hiện mật khẩu */
+document.getElementById('cfg-eye').addEventListener('click', () => {
+    const inp = document.getElementById('cfg-pass');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    document.getElementById('cfg-eye').innerHTML = svgUse(show ? 'ico-eye-off' : 'ico-eye');
+});
+
+/* ══════════════════════════════════════════
    INIT
 ══════════════════════════════════════════ */
 (function init(){
@@ -2615,6 +2975,7 @@ document.addEventListener('keydown', e => {
     else sidebar.classList.toggle('collapsed', localStorage.getItem(SB_KEY) === '0');
     applyLang();
     renderChatList();
+    loadConfig(true);   /* đồng bộ cấu hình + badge SSH; chưa kết nối thì tự mở Cài đặt */
 
     /* FIX: bản gốc chỉ lưu khi có tin nhắn AI — F5 mất cả đoạn chat hiện tại */
     window.addEventListener('beforeunload', () => saveSession());
