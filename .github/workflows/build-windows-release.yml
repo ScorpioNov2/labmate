@@ -1,4 +1,4 @@
-name: Build Windows Portable
+name: Build Windows Release
 
 on:
   push:
@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version"
+        description: "Release version (leave empty to read from agent/pyproject.toml)"
         required: false
-        default: "1.0.0"
+        default: ""
 
 permissions:
   contents: write
@@ -42,25 +42,30 @@ jobs:
           GITHUB_REF: ${{ github.ref }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          if ($env:INPUT_VERSION -ne "") {
-            $ver = $env:INPUT_VERSION
+          $pyproject = Get-Content "agent/pyproject.toml" -Raw
+          $baseVer = if ($pyproject -match '(?m)^version\s*=\s*"([^"]+)"') { $Matches[1] } else { "0.1.0" }
+
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $ver = $env:INPUT_VERSION.Trim()
           } elseif ($env:GITHUB_REF -like "refs/tags/v*") {
             $ver = $env:REF_NAME.TrimStart("v")
           } else {
-            $ver = "1.0.0-$env:RUN_NUMBER"
+            $ver = "$baseVer.$env:RUN_NUMBER"
           }
           echo "version=$ver" >> $env:GITHUB_OUTPUT
 
-      - name: Build LabMate Portable executable
+      - name: Build LabMate Portable & Setup Installer
         shell: pwsh
         run: |
           powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Version "${{ steps.meta.outputs.version }}"
 
-      - name: Upload Windows Portable Artifact
+      - name: Upload Windows Release Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: LabMate-v${{ steps.meta.outputs.version }}-win64
-          path: LabMate-v${{ steps.meta.outputs.version }}-win64.zip
+          path: |
+            LabMate-v${{ steps.meta.outputs.version }}-win64.zip
+            LabMate-Setup-v${{ steps.meta.outputs.version }}-win64.exe
           retention-days: 1
           if-no-files-found: error
 
@@ -70,5 +75,7 @@ jobs:
         with:
           tag_name: v${{ steps.meta.outputs.version }}
           name: LabMate v${{ steps.meta.outputs.version }}
-          files: LabMate-v${{ steps.meta.outputs.version }}-win64.zip
+          files: |
+            LabMate-v${{ steps.meta.outputs.version }}-win64.zip
+            LabMate-Setup-v${{ steps.meta.outputs.version }}-win64.exe
           generate_release_notes: true
