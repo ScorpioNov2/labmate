@@ -6,7 +6,7 @@ AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def get_resource_path(relative_path: str) -> str:
-    """Resolve embedded resource path in .exe (chatbox/) or repo root in dev mode."""
+    """Resolve embedded resource path in frozen app (chatbox/) or repo root in dev mode."""
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         base_path = sys._MEIPASS
     else:
@@ -15,12 +15,16 @@ def get_resource_path(relative_path: str) -> str:
 
 
 def get_data_dir() -> str:
-    """Return data/ directory next to LabMate.exe (or next to agent/ in dev mode)."""
+    """Return writable data/ directory (adjacent to executable, or ~/.local/share/LabMate if read-only)."""
     if getattr(sys, "frozen", False):
         app_root = os.path.dirname(sys.executable)
+        # If installed system-wide on Linux/macOS (e.g., /opt/labmate), store user data in ~/.local/share/LabMate
+        if sys.platform != "win32" and app_root.startswith(("/opt/", "/usr/", "/Applications/")):
+            data_dir = os.path.join(os.path.expanduser("~"), ".local", "share", "LabMate")
+        else:
+            data_dir = os.path.join(app_root, "data")
     else:
-        app_root = AGENT_DIR
-    data_dir = os.path.join(app_root, "data")
+        data_dir = os.path.join(AGENT_DIR, "data")
     os.makedirs(data_dir, exist_ok=True)
     return data_dir
 

@@ -34,6 +34,13 @@ def _wait_for_server(host: str, port: int, timeout: float = 5.0) -> bool:
     return False
 
 
+def _resolve_window_icon() -> str | None:
+    """Return platform-appropriate icon path (.ico on Windows, .png on macOS/Linux)."""
+    rel_icon = os.path.join("assets", "logo.ico" if sys.platform == "win32" else "logo-256x256.png")
+    icon_path = get_resource_path(rel_icon)
+    return icon_path if os.path.isfile(icon_path) else None
+
+
 def run_desktop(app, host: str, port: int, on_close) -> None:
     """Serve `app` and display it in a native desktop window until closed."""
     threading.Thread(target=_run_api_server, args=(app, host, port), daemon=True).start()
@@ -45,7 +52,6 @@ def run_desktop(app, host: str, port: int, on_close) -> None:
 
         webview_storage = os.path.join(get_data_dir(), "webview_profile")
         os.makedirs(webview_storage, exist_ok=True)
-        icon_path = get_resource_path(os.path.join("assets", "logo.ico"))
 
         webview.create_window(
             title="LabMate",
@@ -59,7 +65,7 @@ def run_desktop(app, host: str, port: int, on_close) -> None:
         webview.start(
             private_mode=False,
             storage_path=webview_storage,
-            icon=icon_path if os.path.isfile(icon_path) else None,
+            icon=_resolve_window_icon(),
         )
     finally:
         on_close()
