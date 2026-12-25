@@ -1,6 +1,6 @@
 # LabMate User Guide
 
-This guide explains how to configure, run, and manage data in **LabMate** (both in development mode and as the standalone Windows Portable release `LabMate.exe`).
+This guide explains how to configure, run, and manage data in **LabMate** across **Windows**, **macOS**, and **Linux** (both in development mode and as standalone releases).
 
 ---
 
@@ -21,10 +21,13 @@ This guide explains how to configure, run, and manage data in **LabMate** (both 
 
 ## 2. Launching LabMate
 
-### Option A: Standalone Portable Executable (`LabMate.exe`)
-1. Extract `LabMate-v1.0.0-win64.zip` to any folder (e.g., `D:\Apps\LabMate-Portable\`).
-2. Double-click **`LabMate.exe`**.
-3. Wait 3–8 seconds on first launch while the single-file bundle extracts its runtime. A native desktop window (`1180×820`) will open automatically with no console window.
+### Option A: Standalone Releases
+- **Windows (Portable):** Extract `LabMate-v<Version>-win64.zip` to any folder and double-click **`LabMate.exe`**.
+- **Windows (Installer):** Run `LabMate-Setup-v<Version>-win64.exe` to install into `%LocalAppData%\Programs\LabMate`.
+- **macOS:** Open `LabMate-v<Version>-macos-<arch>.dmg`, drag **LabMate.app** into **Applications**, and launch it.
+- **Linux:** Install via `sudo apt install ./LabMate-v<Version>-linux-<arch>.deb` and run `labmate` (or extract `LabMate-v<Version>-linux-<arch>.tar.gz`).
+
+> **Note:** On first launch of the Windows Portable executable, wait 3–8 seconds while the single-file bundle extracts its runtime.
 
 ### Option B: Development Mode (`uv`)
 ```powershell
@@ -55,7 +58,7 @@ Click **Connect & Save** to persist non-sensitive settings and establish the SSH
 
 ## 4. Portable `data/` Directory Layout
 
-LabMate stores all runtime files inside a single **`data/`** folder created next to `LabMate.exe` (or inside `agent/data/` in dev mode):
+LabMate stores all runtime files inside a single **`data/`** folder created next to `LabMate.exe` (or inside `agent/data/` in dev mode, and `~/.local/share/LabMate` when installed system-wide via `.deb` on Linux):
 
 ```text
 LabMate-Portable/
@@ -79,7 +82,7 @@ To add new capabilities in Development Mode:
 1. Create a new Python module inside `agent/tools/` (e.g., `agent/tools/docker.py`).
 2. Decorate your function with `@tool(name=..., description=..., parameters=...)` from `tools.registry`.
 3. Declare runtime dependencies (`ssh: SSHSession`, `settings: Settings`) as function parameters — the IoC container automatically injects them at execution time.
-4. Set `requires_ssh=False` in `@tool(...)` if the tool runs purely locally on Windows without needing an active SSH session.
+4. Set `requires_ssh=False` in `@tool(...)` if the tool runs purely on the local machine without needing an active SSH session.
 
 ---
 

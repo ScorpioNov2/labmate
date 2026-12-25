@@ -86,7 +86,9 @@ labmate/
 ├── llm/                    # Local LLM inference server launcher (llama.cpp)
 │   └── run_llm.bat
 ├── scripts/                # Windows Portable build & packaging scripts
-│   └── build.ps1
+│   ├── build.ps1           # Windows Portable & Setup build script
+│   ├── build.sh            # macOS (.dmg/.zip) & Linux (.deb/.tar.gz) build script
+│   └── installer.iss       # Inno Setup 6 Windows installer config
 ├── LICENSE                 # MIT License
 └── README.md
 ```
@@ -139,7 +141,7 @@ labmate/
 ## Quick Start
 
 ### Prerequisites
-- **Local Machine** (Windows 10/11 with Edge WebView2 runtime) capable of running `llama.cpp`
+- **Local Machine** (Windows 10/11, macOS, or Linux with WebKitGTK) capable of running `llama.cpp`
 - **[uv](https://astral.sh)** installed (`pip install uv` or via system package manager)
 - SSH access to a **remote UNIX/Linux/BSD server**
 
@@ -176,7 +178,7 @@ Click the **Settings** (gear) icon in the top bar (or use the modal that opens a
 ## Documentation
 
 - **[User Guide (`docs/USAGE.md`)](docs/USAGE.md)** — Detailed walkthrough of the UI, Settings configuration, and portable `data/` directory.
-- **[Windows Build Guide (`docs/BUILD.md`)](docs/BUILD.md)** — Instructions for packaging `LabMate.exe` into a standalone Windows Portable release using `scripts/build.ps1`.
+- **[Build Guide (`docs/BUILD.md`)](docs/BUILD.md)** — Instructions for packaging LabMate into Portable and Installer releases for Windows, macOS, and Linux.
 
 ---
 

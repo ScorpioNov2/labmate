@@ -15,6 +15,9 @@ dist/
 # Portable & Setup release artifacts + runtime user data
 LabMate-Portable/
 LabMate-Setup-*.exe
+*.dmg
+*.deb
+*.tar.gz
 *.zip
 data/
 
