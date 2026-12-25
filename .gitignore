@@ -1,0 +1,29 @@
+# Python & uv virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Portable release packages & runtime user data
+LabMate-Portable/
+*.zip
+data/
+
+# Local LLM model weights
+*.gguf
+*.bin
+*.safetensors
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
