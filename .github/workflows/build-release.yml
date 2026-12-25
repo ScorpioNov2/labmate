@@ -1,0 +1,146 @@
+name: Build Multi-Platform Release
+
+on:
+  push:
+    branches: ["main"]
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  determine-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Determine release version
+        id: meta
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF: ${{ github.ref }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            ver="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ver="${REF_NAME#v}"
+          else
+            ver="0.1.0.$RUN_NUMBER"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: determine-version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "agent/uv.lock"
+
+      - name: Build Windows Portable & Setup Installer
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Version "${{ needs.determine-version.outputs.version }}"
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            LabMate-v${{ needs.determine-version.outputs.version }}-win64.zip
+            LabMate-Setup-v${{ needs.determine-version.outputs.version }}-win64.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  build-macos:
+    needs: determine-version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "agent/uv.lock"
+
+      - name: Build macOS Portable (.zip) & DMG Installer
+        run: bash scripts/build.sh "${{ needs.determine-version.outputs.version }}"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: |
+            LabMate-v${{ needs.determine-version.outputs.version }}-macos-*.zip
+            LabMate-v${{ needs.determine-version.outputs.version }}-macos-*.dmg
+          retention-days: 1
+          if-no-files-found: error
+
+  build-linux:
+    needs: determine-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "agent/uv.lock"
+
+      - name: Install WebKitGTK & PyGObject build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config python3-dev \
+            libcairo2-dev libgirepository1.0-dev \
+            python3-gi python3-gi-cairo \
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+
+      - name: Build Linux Portable (.tar.gz) & Debian Package (.deb)
+        run: bash scripts/build.sh "${{ needs.determine-version.outputs.version }}"
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            LabMate-v${{ needs.determine-version.outputs.version }}-linux-*.tar.gz
+            LabMate-v${{ needs.determine-version.outputs.version }}-linux-*.deb
+          retention-days: 1
+          if-no-files-found: error
+
+  publish-release:
+    needs: [determine-version, build-windows, build-macos, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Publish Multi-Platform GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.determine-version.outputs.version }}
+          name: LabMate v${{ needs.determine-version.outputs.version }}
+          files: dist-release/*
+          generate_release_notes: true
