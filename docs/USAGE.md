@@ -7,8 +7,9 @@ This guide explains how to configure, run, and manage data in **LabMate** across
 ## 1. Prerequisites
 
 1. **Local LLM Server (`llama.cpp` / Ollama / LM Studio):**
-   - Must expose an OpenAI-compatible `/v1/chat/completions` endpoint with tool-calling (`--jinja`) enabled.
-   - If using the bundled `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local environment and start the server (default: `http://127.0.0.1:8080`).
+   - Must expose an OpenAI-compatible `/v1/chat/completions` endpoint with tool-calling (`--jinja`) enabled (default: `http://127.0.0.1:8000/v1`).
+   - **For `llama.cpp` with Qwen3 / Qwen3.5 models:** Use **`llama.cpp` build `b10700` or newer** with `--jinja --reasoning on`. Earlier builds had a `peg-native` streaming parser bug that misrouted `<tool_call>` blocks into `reasoning_content` during multi-turn tool calls.
+   - If using the bundled `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local environment and start the server.
 
 2. **Remote UNIX/Linux/BSD Server:**
    - Accessible over SSH (`port 22` or custom port).
@@ -43,9 +44,10 @@ uv run python main.py
 On first launch, SSH starts disconnected (`SSH: DISCONNECTED` badge in the top bar) and the **Settings** modal opens automatically. You can also open it anytime via the **gear icon** in the toolbar.
 
 ### LLM Settings
-- **Base URL:** Local inference endpoint (e.g., `http://127.0.0.1:8080`).
+- **Base URL:** Local or cloud OpenAI-compatible inference endpoint (e.g., `http://127.0.0.1:8000/v1`). Do **not** point this to LabMate's own proxy port (`8001`), as self-looping requests will be rejected.
 - **API Key:** Any placeholder string for local servers (e.g., `sk-no-key`).
 - **Model:** Model identifier served by your LLM backend (e.g., `qwen3.5-9b`).
+- **Real-Time Thinking:** When using reasoning models (e.g., Qwen3/3.5, DeepSeek-R1), LabMate streams `reasoning_content` live inside collapsible **Thinking** blocks alongside tool execution logs.
 
 ### SSH & PostgreSQL Settings
 - **SSH Host / Port / Username:** Remote server login details.
