@@ -46,7 +46,11 @@ class Settings:
 
     def _apply(self, cfg: Dict[str, Any]) -> None:
         self.data = cfg
-        self.client = AsyncOpenAI(base_url=cfg["llm"]["base_url"], api_key=cfg["llm"]["api_key"])
+        self.client = AsyncOpenAI(
+            base_url=cfg["llm"]["base_url"],
+            api_key=cfg["llm"]["api_key"],
+            default_headers={"X-LabMate-Loop": "1"}
+        )
 
     @property
     def default_model(self) -> str:

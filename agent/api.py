@@ -5,13 +5,13 @@ import uuid
 from typing import Any, Dict, List
 
 import paramiko
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from agent import agent_stream, build_system_prompt
+from agent import agent_stream, build_system_prompt, format_sse_chunk
 from config import Settings
 from paths import get_resource_path
 from ssh import SSHSession
@@ -80,9 +80,22 @@ def create_app(settings: Settings, ssh: SSHSession) -> FastAPI:
         return {"ok": True, "message": f"Connected to {username}@{host}:{port}"}
 
     @app.post("/v1/chat/completions")
-    async def chat_completions(req: ChatRequest):
-        model_to_use = req.model if req.model else settings.default_model
-        messages = list(req.messages)
+    async def chat_completions(body: ChatRequest, request: Request):
+        if request.headers.get("X-LabMate-Loop") == "1":
+            err_msg = (
+                "\u274c **Configuration Error** — LLM `Base URL` points back to LabMate's own proxy. "
+                "Open **Settings** and point it to your actual LLM server (e.g., `http://127.0.0.1:8000/v1`)."
+            )
+            if body.stream:
+                async def _err_stream():
+                    yield format_sse_chunk(err_msg, body.model or settings.default_model)
+                    yield format_sse_chunk("", body.model or settings.default_model, finish_reason="stop")
+                    yield "data: [DONE]\n\n"
+                return StreamingResponse(_err_stream(), media_type="text/event-stream")
+            raise HTTPException(status_code=400, detail=err_msg)
+
+        model_to_use = body.model if body.model else settings.default_model
+        messages = list(body.messages)
 
         ssh_cfg = settings.data["ssh"]
         system_prompt = build_system_prompt(ssh_cfg["host"], ssh_cfg["username"])
@@ -92,7 +105,7 @@ def create_app(settings: Settings, ssh: SSHSession) -> FastAPI:
             messages.insert(0, {"role": "system", "content": system_prompt})
 
         stream = agent_stream(messages, model_to_use, settings, ssh)
-        if req.stream:
+        if body.stream:
             return StreamingResponse(stream, media_type="text/event-stream")
 
         full_text = ""
