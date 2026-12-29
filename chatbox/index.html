@@ -1581,21 +1581,32 @@ function mdBlock(seg){
     return html;
 }
 function miniMarkdown(src){
-    const parts = String(src == null ? '' : src).split('```');
-    let out = '';
-    for (let i = 0; i < parts.length; i++){
-        if (i % 2 === 1){
-            let code = parts[i], lang = '';
-            const nl = code.indexOf('\n');
-            if (nl > -1){
-                const f = code.slice(0, nl).trim();
-                if (/^[\w+#.-]{1,20}$/.test(f)){ lang = f; code = code.slice(nl + 1); }
+    const lines = String(src == null ? '' : src).split('\n');
+    let out = '', textBuf = [], codeBuf = [], inFence = false, fenceCh = '`', fenceLen = 3, lang = '';
+    const flushText = () => { if (textBuf.length){ out += mdBlock(textBuf.join('\n')); textBuf = []; } };
+    for (const ln of lines){
+        if (inFence){
+            const closeRe = fenceCh === '`' ? /^\s*(`{3,})\s*$/ : /^\s*(~{3,})\s*$/;
+            const cm = ln.match(closeRe);
+            if (cm && cm[1].length >= fenceLen){
+                out += codeCard(lang, codeBuf.join('\n'));
+                codeBuf = []; inFence = false; lang = '';
+            } else {
+                codeBuf.push(ln);
             }
-            out += codeCard(lang, code.replace(/\n$/, ''));
-        } else {
-            out += mdBlock(parts[i]);
+            continue;
         }
+        const fm = ln.match(/^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/);
+        if (fm){
+            flushText();
+            inFence = true; fenceCh = fm[1][0]; fenceLen = fm[1].length;
+            lang = fm[2].trim().split(/\s+/)[0] || '';
+            continue;
+        }
+        textBuf.push(ln);
     }
+    if (inFence) out += codeCard(lang, codeBuf.join('\n'));
+    else flushText();
     return out;
 }
 /* Không có DOMPurify — lọc tối thiểu (script, on..., javascript:) */
@@ -1650,7 +1661,7 @@ const KTX_SKIP_TAGS = { PRE:1, CODE:1, SCRIPT:1, STYLE:1, TEXTAREA:1 };
    \uE000=\$  \uE001=\(  \uE002=\)  \uE003=\[  \uE004=\]  \uE005=\\ */
 function mdProtect(src){
     /* vùng code (fence ``` và inline `…`) giữ nguyên từng ký tự */
-    const re = /```[\s\S]*?(?:```|$)|`+[^`\n]+`+/g;
+    const re = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1\2[ \t]*(?=\n|$)|$)|`+[^`\n]+`+/gm;
     let last = 0, out = '', m;
     const esc = s => s
         .replace(/\\\\/g, '\uE005')
@@ -1837,17 +1848,27 @@ function splitTags(raw){
 function splitBlocks(src){
     const out = [];
     let cur = [];
-    let inFence = false, fenceCh = '`';
+    let inFence = false, fenceCh = '`', fenceLen = 3;
     let inDet = 0, inDisp = false;
     const push = () => { if (cur.length){ out.push(cur.join('\n')); cur = []; } };
     const lines = String(src == null ? '' : src).split('\n');
     for (const ln of lines){
-        if (inFence){                                   /* trong fence ```/~~~ — không cắt */
+        if (inFence){                                   /* trong fence — bỏ qua mọi thẻ HTML/rỗng bên trong */
             cur.push(ln);
-            if ((fenceCh === '`' ? /^\s*`{3,}/ : /^\s*~{3,}/).test(ln)) inFence = false;
+            const closeRe = fenceCh === '`' ? /^\s*(`{3,})\s*$/ : /^\s*(~{3,})\s*$/;
+            const cm = ln.match(closeRe);
+            if (cm && cm[1].length >= fenceLen) inFence = false;
             continue;
         }
-        if (inDet > 0){                                 /* trong <details> — không cắt, đếm lồng nhau */
+        const fm = ln.match(/^\s*(`{3,}(?=[^`]*$)|~{3,})/);
+        if (fm){                                        /* mở fence (kể cả khi đang nằm trong <details>) */
+            inFence = true;
+            fenceCh = fm[1][0];
+            fenceLen = fm[1].length;
+            cur.push(ln);
+            continue;
+        }
+        if (inDet > 0){                                 /* ngoài fence, trong <details> — đếm thẻ lồng nhau */
             cur.push(ln);
             inDet += (ln.match(/<details\b/g) || []).length - (ln.match(/<\/details>/g) || []).length;
             if (inDet <= 0) inDet = 0;
@@ -1858,8 +1879,6 @@ function splitBlocks(src){
             if (ln.indexOf('$$') > -1) inDisp = false;
             continue;
         }
-        const fm = ln.match(/^\s*(`{3,}|~{3,})/);
-        if (fm){ inFence = true; fenceCh = fm[1][0]; cur.push(ln); continue; }
         const dop = (ln.match(/<details\b/g) || []).length;
         if (dop){
             inDet = dop - (ln.match(/<\/details>/g) || []).length;
