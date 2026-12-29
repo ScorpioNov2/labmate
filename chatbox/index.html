@@ -2240,7 +2240,13 @@ async function clearChat(){
 
 /* ══════════════════════════════════════════
    RENDER CHAT
+   PROTOCOL INTERFACE (Tách bạch dữ liệu LLM & UI)
+   - UserRecord:      { role: 'user', content, ui?: { attach } }
+   - AssistantRecord: { role: 'assistant', content?, tool_calls?, ui?: { think } }
+   - ToolRecord:      { role: 'tool', tool_call_id, name, content, ui?: { args } }
 ══════════════════════════════════════════ */
+const HISTORY_SCHEMA_VERSION = 2;
+
 function renderChat(h){
     chatBox.innerHTML = '';
     if (!h || !h.length) chatBox.appendChild(makeEmpty());
@@ -2255,24 +2261,103 @@ function rmEmpty(){
     const e = document.getElementById('empty-s');
     if (e) e.remove();
 }
-function rebuildChat(){
+function toApiMessages(records) {
+    return (Array.isArray(records) ? records : []).map(r => {
+        if (!r || !r.role) return null;
+        if (r.role === 'user') return { role: 'user', content: r.content };
+        if (r.role === 'assistant') {
+            const msg = { role: 'assistant' };
+            if ((typeof r.content === 'string' && r.content) || (Array.isArray(r.content) && r.content.length)) {
+                msg.content = r.content;
+            }
+            if (Array.isArray(r.tool_calls) && r.tool_calls.length) {
+                msg.tool_calls = r.tool_calls;
+            }
+            if (!msg.content && !msg.tool_calls) return null;
+            return msg;
+        }
+        if (r.role === 'tool') {
+            return {
+                role: 'tool',
+                tool_call_id: r.tool_call_id,
+                name: r.name,
+                content: r.content ?? ''
+            };
+        }
+        return null;
+    }).filter(Boolean);
+}
+function formatToolDetailsMd(name, argsJson, output) {
+    const cleaned = String(output ?? '').trim() || '(empty)';
+    const fenceLen = Math.max(3, ...Array.from(cleaned.matchAll(/`{3,}/g), m => m[0].length + 1));
+    const fence = '`'.repeat(fenceLen);
+    let argsLine = '';
+    if (argsJson && String(argsJson).trim()) {
+        const safeArgs = String(argsJson).trim().replace(/\r/g, '').replace(/\n/g, '\\n');
+        const aFenceLen = Math.max(1, ...Array.from(safeArgs.matchAll(/`+/g), m => m[0].length + 1));
+        const aFence = '`'.repeat(aFenceLen);
+        argsLine = `**Args:** ${aFence} ${safeArgs} ${aFence}\n\n`;
+    }
+    return `\n\n<details>\n<summary><b>Skill:</b> <code>${escH(name)}</code></summary>\n\n${argsLine}${fence}text\n${cleaned}\n${fence}\n\n</details>\n\n`;
+}
+function rebuildChat() {
     renderChat([]);
-    history.forEach(m => {
-        if (m.role === 'user'){
+    let i = 0;
+    while (i < history.length) {
+        const m = history[i];
+        if (m.role === 'user') {
             let text = '';
             if (typeof m.content === 'string') text = m.content;
-            else if (Array.isArray(m.content)){
+            else if (Array.isArray(m.content)) {
                 const p = m.content.find(x => x && x.type === 'text');
                 text = p ? (p.text || '') : '';
             }
-            addUserMsg(text, Array.isArray(m.attach) ? m.attach : []);
-        } else if (m.role === 'assistant'){
-            let think = '', cnt = typeof m.content === 'string' ? m.content : '';
-            const tm = cnt.match(/^<thinking>([\s\S]*?)<\/thinking>\n*([\s\S]*)$/);
-            if (tm){ think = tm[1]; cnt = tm[2]; }
-            addAIMsg(cnt, think);
+            const attach = (m.ui && Array.isArray(m.ui.attach)) ? m.ui.attach : (Array.isArray(m.attach) ? m.attach : []);
+            addUserMsg(text, attach);
+            i++;
+        } else if (m.role === 'assistant') {
+            let think = '', displayMd = '';
+            const toolMap = {};
+            while (i < history.length && (history[i].role === 'assistant' || history[i].role === 'tool')) {
+                const cur = history[i];
+                if (cur.role === 'assistant') {
+                    if (cur.ui && cur.ui.think) think += (think ? '\n' : '') + cur.ui.think;
+                    let cnt = typeof cur.content === 'string' ? cur.content : '';
+                    const tm = cnt.match(/^<thinking>([\s\S]*?)<\/thinking>\n*([\s\S]*)$/);
+                    if (tm) { think += (think ? '\n' : '') + tm[1]; cnt = tm[2]; }
+                    if (cnt) displayMd += (displayMd && !displayMd.endsWith('\n') ? '\n' : '') + cnt;
+                    if (Array.isArray(cur.tool_calls)) {
+                        cur.tool_calls.forEach(tc => {
+                            if (!tc) return;
+                            const fn = tc.function || {};
+                            toolMap[tc.id] = { name: fn.name || 'tool', args: fn.arguments || '', output: null };
+                        });
+                        let j = i + 1;
+                        while (j < history.length && history[j].role === 'tool') {
+                            const tr = history[j];
+                            if (tr && toolMap[tr.tool_call_id]) {
+                                toolMap[tr.tool_call_id].output = tr.content ?? '';
+                                if (tr.ui && tr.ui.args) toolMap[tr.tool_call_id].args = tr.ui.args;
+                            }
+                            j++;
+                        }
+                        cur.tool_calls.forEach(tc => {
+                            if (!tc) return;
+                            const info = toolMap[tc.id];
+                            if (info) {
+                                const out = info.output !== null ? info.output : '(no output)';
+                                displayMd += formatToolDetailsMd(info.name, info.args, out);
+                            }
+                        });
+                    }
+                }
+                i++;
+            }
+            addAIMsg(displayMd, think);
+        } else {
+            i++;
         }
-    });
+    }
     scrollBottom(true);
     updateRail();
 }
@@ -2637,7 +2722,7 @@ async function send(){
     const { content, attach } = buildUserMessage(text, atts);
 
     addUserMsg(text, attach);            // FIX: file giờ hiển thị lại trong bong bóng
-    history.push({ role: 'user', content, attach });
+    history.push({ role: 'user', content, ui: { attach } });
     inputEl.value = '';
     inputEl.style.height = 'auto';
     charCnt.textContent = '';
@@ -2675,6 +2760,7 @@ async function send(){
     userScrolling = false;
 
     let raw = '', reasonThink = '';
+    let turnMessages = null;
     let streamError = null, stopped = false;
     let paintTimer = null, lastPaint = 0;
 
@@ -2747,6 +2833,14 @@ async function send(){
         }
         const c = delta.content;
         if (typeof c === 'string' && c){ raw += c; schedRender(); }
+        if (delta.tool_result){
+            const tr = delta.tool_result;
+            raw += formatToolDetailsMd(tr.name, tr.args, tr.output);
+            schedRender();
+        }
+        if (Array.isArray(delta.turn_messages)){
+            turnMessages = delta.turn_messages;
+        }
     }
 
     try {
@@ -2755,7 +2849,7 @@ async function send(){
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model: MODEL_NAME,
-                messages: history,
+                messages: toApiMessages(history),
                 stream: true,
                 ...(thinkingOn ? { thinking: { type: 'enabled', budget_tokens: THINK_BUDGET } } : {})
             }),
@@ -2769,7 +2863,7 @@ async function send(){
             const data = await res.json();
             const msg = (data.choices && data.choices[0] && data.choices[0].message) || {};
             reasonThink = msg.reasoning_content || msg.reasoning || '';
-            raw = msg.content || '';
+            raw = plainRaw = msg.content || '';
         } else {
             const reader  = res.body.getReader();
             const decoder = new TextDecoder();
@@ -2822,10 +2916,21 @@ async function send(){
         }
 
         if (!streamError){
-            /* FIX: bấm Dừng giờ vẫn lưu phần đã tạo (bản gốc vứt hết) */
-            let stored = content;
-            if (fullThink) stored = `<thinking>${fullThink}</thinking>\n\n${stored}`;
-            if (stored.trim()) commitAssistant(mySid, stored, detached);
+            if (Array.isArray(turnMessages) && turnMessages.length){
+                const records = turnMessages.map((m, idx) =>
+                    idx === 0 && m.role === 'assistant' && fullThink
+                        ? { ...m, ui: { think: fullThink } }
+                        : m
+                );
+                commitAssistant(mySid, records, detached);
+            } else {
+                const plainContent = splitTags(plainRaw).content.replace(/^\s+/, '');
+                if (plainContent.trim() || fullThink){
+                    const rec = { role: 'assistant', content: plainContent };
+                    if (fullThink) rec.ui = { think: fullThink };
+                    commitAssistant(mySid, [rec], detached);
+                }
+            }
         }
         updateRail();
         /* FIX: chỉ tự cuộn về đáy nếu người dùng đang theo dõi ở đáy;
@@ -2834,16 +2939,20 @@ async function send(){
     }
 }
 
-function commitAssistant(sid, stored, detached){
+function commitAssistant(sid, records, detached){
+    const items = Array.isArray(records)
+        ? records
+        : (String(records ?? '').trim() ? [{ role: 'assistant', content: String(records) }] : []);
+    if (!items.length) return;
     if (sid === sessionId){
-        history.push({ role: 'assistant', content: stored });
+        history.push(...items);
         saveSession();
         if (detached) rebuildChat();   // người dùng quay lại đúng session này
     } else {
         /* FIX: bản gốc đẩy reply vào lịch sử session SAI (session mới vừa load) */
         const s = sessions.find(x => x.id === sid);
         if (s){
-            s.history.push({ role: 'assistant', content: stored });
+            s.history.push(...items);
             s.ts = Date.now();
             persist();
         }

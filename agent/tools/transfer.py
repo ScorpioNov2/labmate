@@ -110,14 +110,43 @@ def download_file(remote_path: str, ssh: SSHSession, local_path: str = "") -> st
             return f"Error: Destination '{abs_local_p}' is a directory and no valid filename was found."
         abs_local_p = os.path.join(abs_local_p, remote_filename)
 
+    tmp_local_p = f"{abs_local_p}.{uuid.uuid4().hex[:6]}.tmp"
+
     try:
         os.makedirs(os.path.dirname(abs_local_p), exist_ok=True)
-        ssh.sftp.get(remote_p, abs_local_p)
+        ch = ssh.sftp.get_channel() if ssh.sftp is not None else None
+        if ch is None or ch.closed or not ch.active:
+            ssh.sftp = ssh.client.open_sftp()
+
+        remote_stat = ssh.sftp.stat(remote_p)
+        ssh.sftp.get(remote_p, tmp_local_p)
+
+        if not os.path.isfile(tmp_local_p):
+            return f"Error: SFTP transfer finished but no file was written to '{tmp_local_p}'."
+
+        local_size = os.path.getsize(tmp_local_p)
+        if remote_stat.st_size is not None and remote_stat.st_size > 0 and local_size != remote_stat.st_size:
+            return (
+                f"Error: Incomplete download for '{remote_p}' "
+                f"(expected {remote_stat.st_size} bytes, got {local_size} bytes)."
+            )
+
+        os.replace(tmp_local_p, abs_local_p)
     except FileNotFoundError:
         return f"Error: Remote file not found at '{remote_p}'. Verify the remote path and try again."
     except PermissionError:
         return f"Error: Permission denied when accessing remote file or writing to '{abs_local_p}'."
     except Exception as e:
         return f"Error: Failed to download file ({type(e).__name__}: {str(e)})."
+    finally:
+        if os.path.exists(tmp_local_p):
+            try:
+                os.remove(tmp_local_p)
+            except OSError:
+                pass
 
-    return f"Downloaded successfully: {remote_p} -> {abs_local_p}"
+    return (
+        f"Downloaded ({local_size:,} B)\n"
+        f"  from: {remote_p}\n"
+        f"  to:   {abs_local_p}"
+    )

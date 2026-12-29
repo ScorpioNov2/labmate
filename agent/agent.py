@@ -1,7 +1,6 @@
 """Agent loop: communicates with LLM, invokes tools via IoC context, and streams SSE."""
 import asyncio
 import json
-import re
 import time
 import uuid
 from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
@@ -41,7 +40,17 @@ def build_system_prompt(host: str, username: str) -> str:
     )
 
 
-def format_sse_chunk(content: str, model_name: str, finish_reason: Optional[str] = None) -> str:
+def format_sse_chunk(
+    content: str = "",
+    model_name: str = "",
+    finish_reason: Optional[str] = None,
+    extra_delta: Optional[Dict[str, Any]] = None,
+) -> str:
+    delta: Dict[str, Any] = {}
+    if content:
+        delta["content"] = content
+    if extra_delta:
+        delta.update(extra_delta)
     chunk = {
         "id": f"chatcmpl-{uuid.uuid4().hex}",
         "object": "chat.completion.chunk",
@@ -50,42 +59,12 @@ def format_sse_chunk(content: str, model_name: str, finish_reason: Optional[str]
         "choices": [
             {
                 "index": 0,
-                "delta": {"content": content} if content else {},
+                "delta": delta,
                 "finish_reason": finish_reason,
             }
         ],
     }
     return f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
-
-
-def _get_safe_fence(text: str) -> str:
-    # Ensure outer fence exceeds any inner backtick run to prevent premature block closure
-    matches = re.findall(r"`{3,}", text)
-    max_len = max((len(m) for m in matches), default=2)
-    return "`" * (max_len + 1)
-
-
-def _render_details_block(summary_html: str, body_text: str, args_json: str = "") -> str:
-    cleaned_body = body_text.strip() or "(empty)"
-    fence = _get_safe_fence(cleaned_body)
-
-    header_section = ""
-    if args_json.strip():
-        # Keep code span single-line and pad with spaces per CommonMark Section 6.1
-        safe_args = args_json.strip().replace("\r", "").replace("\n", "\\n")
-        args_fence = _get_safe_fence(safe_args)
-        header_section = f"**Args:** {args_fence} {safe_args} {args_fence}\n\n"
-
-    # Blank lines around <details> and </details> are required by CommonMark HTML Block Type 6
-    return (
-        f"\n\n<details>\n"
-        f"<summary>{summary_html}</summary>\n\n"
-        f"{header_section}"
-        f"{fence}text\n"
-        f"{cleaned_body}\n"
-        f"{fence}\n\n"
-        f"</details>\n\n"
-    )
 
 
 def _truncate_output(output: str, max_chars: int = MAX_TOOL_OUTPUT_CHARS) -> str:
@@ -126,16 +105,8 @@ async def _stream_llm_turn(
 
     full_content = ""
     full_reasoning = ""
-    is_thinking_open = False
     assembled_tool_calls: List[Dict[str, Any]] = []
     idx_to_pos: Dict[int, int] = {}
-
-    def close_thinking_if_open() -> Optional[str]:
-        nonlocal is_thinking_open
-        if not is_thinking_open:
-            return None
-        is_thinking_open = False
-        return "\n````\n\n</details>\n\n"
 
     try:
         async for chunk in stream:
@@ -145,28 +116,16 @@ async def _stream_llm_turn(
 
             reasoning_token = getattr(delta, "reasoning_content", None)
             if reasoning_token:
-                if not is_thinking_open:
-                    is_thinking_open = True
-                    yield ("text", "\n\n<details open>\n<summary><b>Thinking</b></summary>\n\n````text\n")
-                # Neutralize 4-backtick sequences so live reasoning cannot close the outer fence early
-                safe_reasoning = reasoning_token.replace("````", "''''")
-                full_reasoning += safe_reasoning
-                yield ("text", safe_reasoning)
+                full_reasoning += reasoning_token
+                yield ("reasoning", reasoning_token)
 
             content_token = getattr(delta, "content", None)
             if content_token:
-                closing_tag = close_thinking_if_open()
-                if closing_tag:
-                    yield ("text", closing_tag)
                 full_content += content_token
                 yield ("text", content_token)
 
             tool_call_deltas = getattr(delta, "tool_calls", None)
             if tool_call_deltas:
-                closing_tag = close_thinking_if_open()
-                if closing_tag:
-                    yield ("text", closing_tag)
-
                 for tc_delta in tool_call_deltas:
                     idx = tc_delta.index if tc_delta.index is not None else 0
                     if idx not in idx_to_pos:
@@ -189,12 +148,12 @@ async def _stream_llm_turn(
                             entry["function"]["arguments"] += tc_delta.function.arguments
     finally:
         # Close upstream HTTP stream immediately if generator is aborted mid-flight
-        if hasattr(stream, "close"):
-            await stream.close()
-
-    closing_tag = close_thinking_if_open()
-    if closing_tag:
-        yield ("text", closing_tag)
+        if hasattr(stream, "aclose"):
+            await stream.aclose()
+        elif hasattr(stream, "close"):
+            res = stream.close()
+            if hasattr(res, "__await__"):
+                await res
 
     for entry in assembled_tool_calls:
         if not entry["id"]:
@@ -239,6 +198,7 @@ async def agent_stream(
         return
 
     conversation: List[Dict[str, Any]] = list(messages)
+    turn_messages: List[Dict[str, Any]] = []
     context = ToolContext(ssh=ssh, settings=settings)
     step = 0
     finished = False
@@ -250,20 +210,20 @@ async def agent_stream(
             assistant_msg: Dict[str, Any] = {"role": "assistant"}
 
             async for kind, payload in _stream_llm_turn(conversation, model, settings, use_tools=True):
-                if kind == "text":
-                    yield format_sse_chunk(payload, model)
+                if kind == "reasoning":
+                    yield format_sse_chunk(model_name=model, extra_delta={"reasoning_content": payload})
+                elif kind == "text":
+                    yield format_sse_chunk(content=payload, model_name=model)
                 elif kind == "done":
                     assistant_msg = payload
 
             conversation.append(assistant_msg)
+            turn_messages.append(assistant_msg)
             tool_calls = assistant_msg.get("tool_calls") or []
 
             if not tool_calls:
                 finished = True
                 break
-
-            if assistant_msg.get("content") and not assistant_msg["content"].endswith("\n"):
-                yield format_sse_chunk("\n", model)
 
             loop_aborted = False
             for idx, tc in enumerate(tool_calls):
@@ -283,42 +243,49 @@ async def agent_stream(
                 recent_calls.append(call_sig)
 
                 if len(recent_calls) >= REPEAT_THRESHOLD and len(set(recent_calls[-REPEAT_THRESHOLD:])) == 1:
-                    yield format_sse_chunk(
+                    warn_text = (
                         f"\n\u26a0\ufe0f *Repeated command detected {REPEAT_THRESHOLD} times. "
-                        "Stopping automatically to summarize.*\n",
-                        model,
+                        "Stopping automatically to summarize.*\n"
                     )
-                    # Fulfill remaining tool_call_ids to keep message history valid for the summary turn
+                    yield format_sse_chunk(content=warn_text, model_name=model)
                     for remaining_tc in tool_calls[idx:]:
-                        conversation.append(
-                            {
-                                "role": "tool",
-                                "tool_call_id": remaining_tc["id"],
-                                "content": "Execution aborted: identical tool call repeated too many times.",
-                            }
-                        )
+                        abort_tool_msg = {
+                            "role": "tool",
+                            "tool_call_id": remaining_tc["id"],
+                            "name": remaining_tc["function"]["name"],
+                            "content": "Execution aborted: identical tool call repeated too many times.",
+                        }
+                        conversation.append(abort_tool_msg)
+                        turn_messages.append(abort_tool_msg)
                     loop_aborted = True
                     break
 
                 if parse_error:
                     tool_output = f"Error parsing arguments: {parse_error}. Please fix JSON and retry."
                 else:
-                    tool_output = await _run_tool_safely(fn_name, fn_args, context)
+                    raw_output = await _run_tool_safely(fn_name, fn_args, context)
+                    tool_output = raw_output if isinstance(raw_output, str) else str(raw_output)
 
-                details_block = _render_details_block(
-                    summary_html=f"<b>Skill:</b> <code>{fn_name}</code>",
-                    body_text=tool_output,
-                    args_json=json.dumps(fn_args, ensure_ascii=False),
+                yield format_sse_chunk(
+                    model_name=model,
+                    extra_delta={
+                        "tool_result": {
+                            "tool_call_id": tc["id"],
+                            "name": fn_name,
+                            "args": json.dumps(fn_args, ensure_ascii=False),
+                            "output": tool_output,
+                        }
+                    },
                 )
-                yield format_sse_chunk(details_block, model)
 
-                conversation.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tc["id"],
-                        "content": _truncate_output(tool_output),
-                    }
-                )
+                tool_msg = {
+                    "role": "tool",
+                    "tool_call_id": tc["id"],
+                    "name": fn_name,
+                    "content": _truncate_output(tool_output),
+                }
+                conversation.append(tool_msg)
+                turn_messages.append(tool_msg)
 
             if loop_aborted:
                 break
@@ -330,14 +297,23 @@ async def agent_stream(
                     "content": "Stop calling tools and summarize the results in the asked language.",
                 }
             )
-            yield format_sse_chunk("\n", model)
             async for kind, payload in _stream_llm_turn(conversation, model, settings, use_tools=False):
-                if kind == "text":
-                    yield format_sse_chunk(payload, model)
+                if kind == "reasoning":
+                    yield format_sse_chunk(model_name=model, extra_delta={"reasoning_content": payload})
+                elif kind == "text":
+                    yield format_sse_chunk(content=payload, model_name=model)
+                elif kind == "done":
+                    turn_messages.append(payload)
 
-        yield format_sse_chunk("", model, finish_reason="stop")
+        yield format_sse_chunk(
+            model_name=model,
+            finish_reason="stop",
+            extra_delta={"turn_messages": turn_messages},
+        )
         yield "data: [DONE]\n\n"
     except (asyncio.CancelledError, GeneratorExit):
-        # Abort any running remote SSH command immediately without disconnecting SSH
-        ssh.abort()
+        if ssh and hasattr(ssh, "abort"):
+            res = ssh.abort()
+            if hasattr(res, "__await__"):
+                await res
         raise
