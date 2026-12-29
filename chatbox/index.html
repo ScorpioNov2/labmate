@@ -11,7 +11,9 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,600;1,9..144,900&family=Space+Grotesk:wght@400;500;600;700&family=Patrick+Hand&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,900;1,600;1,900&family=JetBrains+Mono:wght@400;600&family=Patrick+Hand&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+        onerror="this.onerror=null;this.href='./static/vendor/fonts/fonts.css';">
 
     <!-- ═══ SPRITE ICON (path SVG, không emoji) ═══ -->
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -1329,13 +1331,26 @@
 
 <div id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<!-- KaTeX — render công thức $…$ / $$…$$; offline thì giữ nguyên văn bản -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
-
+<script>
+function _loadFallback(src, cb) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    if (cb) s.onload = cb;
+    document.head.appendChild(s);
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"
+        onerror="_loadFallback('./static/vendor/marked.min.js', function(){ if (typeof rebuildChat === 'function') rebuildChat(); });"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"
+        onerror="_loadFallback('./static/vendor/purify.min.js', function(){ if (typeof rebuildChat === 'function') rebuildChat(); });"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"
+        onerror="_loadFallback('./static/vendor/highlight.min.js', function(){ if (typeof hlSafeAll === 'function') hlSafeAll(document); });"></script>
+<!-- KaTeX — render công thức $…$ / $$…$$ (CDN với fallback offline từ ./static/vendor/katex/) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css"
+      onerror="this.onerror=null;this.href='./static/vendor/katex/katex.min.css';">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"
+        onerror="_loadFallback('./static/vendor/katex/katex.min.js', function(){ if (typeof renderMathAll === 'function') renderMathAll(document); });"></script>
 <script>
 'use strict';
 /* ══════════════════════════════════════════
@@ -1456,10 +1471,10 @@ const fileStrip = document.getElementById('file-strip');
 const toast     = document.getElementById('toast');
 const charCnt   = document.getElementById('char-count');
 
-/* CDN có thể fail (offline) — feature-detect, có fallback riêng */
-const hasMarked = typeof marked !== 'undefined' && typeof marked.parse === 'function';
-const hasPurify = typeof DOMPurify !== 'undefined' && typeof DOMPurify.sanitize === 'function';
-const hasHljs   = typeof hljs !== 'undefined' && typeof hljs.highlightElement === 'function';
+/* Feature-detect động — hỗ trợ cả trường hợp CDN lỗi và nạp trễ từ ./static/vendor/ */
+const hasMarked = () => typeof marked !== 'undefined' && typeof marked.parse === 'function';
+const hasPurify = () => typeof DOMPurify !== 'undefined' && typeof DOMPurify.sanitize === 'function';
+const hasHljs   = () => typeof hljs !== 'undefined' && typeof hljs.highlightElement === 'function';
 
 /* ══════════════════════════════════════════
    UTILS
@@ -1499,7 +1514,7 @@ async function copyText(text){
     }
 }
 function hlSafeAll(root){
-    if (!hasHljs) return;
+    if (!hasHljs()) return;
     root.querySelectorAll('pre code').forEach(el => {
         try {
             const m = el.className.match(/language-([a-z0-9+#.-]+)/i);
@@ -1534,7 +1549,10 @@ function codeCard(lang, code){
 
 /* marked v12+: renderer.code nhận token {text, lang};
    marked cũ: code(code, lang) — hỗ trợ cả hai (bản gốc luôn hiển thị "text") */
-if (hasMarked){
+let _markedReady = false;
+function ensureMarked(){
+    if (_markedReady || !hasMarked()) return;
+    _markedReady = true;
     try {
         marked.use({
             gfm: true, breaks: true,
@@ -1620,7 +1638,10 @@ function poorSanitize(html){
 
 /* DOMPurify mặc định bỏ thuộc tính target (đã kiểm chứng) —
    móc hook ép mọi link trong nội dung chat mở tab mới, an toàn */
-if (hasPurify){
+let _purifyReady = false;
+function ensurePurify(){
+    if (_purifyReady || !hasPurify()) return;
+    _purifyReady = true;
     try {
         DOMPurify.addHook('afterSanitizeAttributes', function(node){
             if (node.tagName === 'A' && node.getAttribute('href')){
@@ -1634,13 +1655,15 @@ function renderMD(src){
     if (src == null || src === '') return '';
     src = mdProtect(String(src));
     let html = '';
-    if (hasMarked){
+    if (hasMarked()){
+        ensureMarked();
         try { html = marked.parse(String(src)); }
         catch(e){ html = miniMarkdown(src); }
     } else {
         html = miniMarkdown(src);
     }
-    if (hasPurify){
+    if (hasPurify()){
+        ensurePurify();
         try { return DOMPurify.sanitize(html, { ADD_ATTR: ['target', 'rel'] }); } catch(e){ return poorSanitize(html); }
     }
     return poorSanitize(html);
@@ -1653,7 +1676,7 @@ function renderMD(src){
    sinh ra đã escape bên trong, chỉ chèn vào span tự tạo
    (không nhận HTML lạ từ nội dung chat).
 ══════════════════════════════════════════ */
-const hasKatex = typeof katex !== 'undefined' && typeof katex.renderToString === 'function';
+const hasKatex  = () => typeof katex !== 'undefined' && typeof katex.renderToString === 'function';
 const KTX_SKIP_TAGS = { PRE:1, CODE:1, SCRIPT:1, STYLE:1, TEXTAREA:1 };
 
 /* Placeholder private-use thay cho cặp escape toán học — marked nuốt
@@ -1689,7 +1712,7 @@ function ktxRestore(s, raw){
 }
 
 function ktxRender(tex, display){
-    if (!hasKatex) return null;
+    if (!hasKatex()) return null;
     try {
         /* placeholder bên trong công thức → LaTeX tương ứng */
         tex = String(tex)
@@ -1786,7 +1809,7 @@ function renderMathAll(root){
     if (root.classList && root.classList.contains('md-rendered')) scopes.push(root);
     root.querySelectorAll('.md-rendered').forEach(el => scopes.push(el));
     scopes.forEach(scope => {
-        if (hasKatex){
+        if (hasKatex()){
             /* pass 1 — công thức: bỏ qua pre/code (kể cả span hljs bên trong)
                bằng cách leo tổ tiên đến scope; bỏ cả khối đã render */
             const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {

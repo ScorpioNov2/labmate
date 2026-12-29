@@ -1,0 +1,13 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs & Environment
+*.log
+.env
+.env.local
+
+# Local Notes
+NOTES.md
