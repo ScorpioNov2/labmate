@@ -2,7 +2,7 @@
 import json
 import time
 import uuid
-from typing import Any, Dict, List
+from typing import Any, Dict, List, AsyncGenerator
 
 import paramiko
 from fastapi import FastAPI, HTTPException, Request
@@ -106,7 +106,24 @@ def create_app(settings: Settings, ssh: SSHSession) -> FastAPI:
 
         stream = agent_stream(messages, model_to_use, settings, ssh)
         if body.stream:
-            return StreamingResponse(stream, media_type="text/event-stream")
+            async def _disconnect_aware_stream() -> AsyncGenerator[str, None]:
+                try:
+                    async for chunk in stream:
+                        if await request.is_disconnected():
+                            break
+                        yield chunk
+                finally:
+                    # Force generator cleanup immediately on client disconnect
+                    await stream.aclose()
+
+            return StreamingResponse(
+                _disconnect_aware_stream(),
+                media_type="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "X-Accel-Buffering": "no",  # Disable reverse-proxy buffering for real-time SSE
+                },
+            )
 
         full_text = ""
         async for chunk_str in stream:
