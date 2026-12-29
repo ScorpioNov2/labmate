@@ -1,5 +1,6 @@
 """SSH/SFTP session management and remote command execution."""
 import re
+import threading
 
 import paramiko
 
@@ -19,6 +20,8 @@ class SSHSession:
     def __init__(self):
         self.client = None
         self.sftp = None
+        self._active_channel = None
+        self._lock = threading.Lock()
 
     def is_alive(self) -> bool:
         """Check if SSH transport is active."""
@@ -50,8 +53,16 @@ class SSHSession:
         self.client = new_ssh
         self.sftp = new_sftp
 
+    def abort(self) -> None:
+        """Close the currently running command channel without dropping the SSH session."""
+        with self._lock:
+            ch = self._active_channel
+            self._active_channel = None
+        self._safe_close(ch)
+
     def close(self) -> None:
-        """Safely close SFTP and SSH connections."""
+        """Safely close active channel, SFTP, and SSH connections."""
+        self.abort()
         self._safe_close(self.sftp)
         self._safe_close(self.client)
         self.sftp = None
@@ -60,9 +71,19 @@ class SSHSession:
     def exec(self, cmd: str, timeout: int = 60) -> str:
         """Run a remote command and return exit code, STDOUT, and STDERR."""
         stdin, stdout, stderr = self.client.exec_command(cmd, timeout=timeout)
-        out = clean_output(stdout.read().decode("utf-8", errors="ignore"))
-        err = clean_output(stderr.read().decode("utf-8", errors="ignore"))
-        code = stdout.channel.recv_exit_status()
+        channel = stdout.channel
+        with self._lock:
+            self._active_channel = channel
+        try:
+            out = clean_output(stdout.read().decode("utf-8", errors="ignore"))
+            err = clean_output(stderr.read().decode("utf-8", errors="ignore"))
+            code = channel.recv_exit_status()
+        finally:
+            with self._lock:
+                if self._active_channel is channel:
+                    self._active_channel = None
+            self._safe_close(channel)
+
         res = f"Exit Code: {code}\n"
         if out.strip():
             res += f"STDOUT:\n{out.strip()}\n"
