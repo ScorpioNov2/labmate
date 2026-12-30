@@ -1,6 +1,6 @@
 [project]
 name = "labmate"
-version = "0.1.3"
+version = "0.1.4"
 description = "An autonomous local AI agent for automating deployments, remote SSH server operations, and database lab workflows via natural language."
 requires-python = ">=3.12"
 dependencies = [
