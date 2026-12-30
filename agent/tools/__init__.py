@@ -1,5 +1,5 @@
 """Agent tools package: auto-discovers @tool modules and exposes the IoC dispatcher."""
-from tools import postgres, shell, transfer  # Explicit imports ensure PyInstaller bundles built-in tools
+from tools import postgres, shell, skills, transfer  # Explicit imports ensure PyInstaller bundles built-in tools
 from tools.registry import ToolContext, registry, tool
 
 registry.auto_discover(__name__, __path__)

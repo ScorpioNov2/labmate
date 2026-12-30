@@ -68,8 +68,8 @@ class SSHSession:
         self.sftp = None
         self.client = None
 
-    def exec(self, cmd: str, timeout: int = 60) -> str:
-        """Run a remote command and return exit code, STDOUT, and STDERR."""
+    def run(self, cmd: str, timeout: int = 60) -> tuple[int, str, str]:
+        """Run a remote command and return raw (exit_code, stdout, stderr)."""
         stdin, stdout, stderr = self.client.exec_command(cmd, timeout=timeout)
         channel = stdout.channel
         with self._lock:
@@ -83,7 +83,11 @@ class SSHSession:
                 if self._active_channel is channel:
                     self._active_channel = None
             self._safe_close(channel)
+        return code, out, err
 
+    def exec(self, cmd: str, timeout: int = 60) -> str:
+        """Run a remote command and return exit code, STDOUT, and STDERR."""
+        code, out, err = self.run(cmd, timeout=timeout)
         res = f"Exit Code: {code}\n"
         if out.strip():
             res += f"STDOUT:\n{out.strip()}\n"
@@ -92,7 +96,8 @@ class SSHSession:
         return res
 
     def home_dir(self) -> str:
-        return self.exec("echo $HOME").split("STDOUT:\n")[-1].strip()
+        _, out, _ = self.run("echo $HOME")
+        return out.strip()
 
     @staticmethod
     def _safe_close(resource) -> None:
