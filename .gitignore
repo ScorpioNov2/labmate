@@ -31,3 +31,7 @@ data/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local draft Architecture Decision Records (ADR)
+# (Remove the leading underscore '_' when finalized to track in Git)
+_*.adr.md

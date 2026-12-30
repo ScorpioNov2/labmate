@@ -68,7 +68,8 @@ LabMate-Portable/
 └── data/
     ├── config.json          # Saved LLM & SSH/DB settings (excludes password)
     ├── webview_profile/     # Persistent WebView2 storage (chat history, UI theme, language)
-    └── download/            # Destination folder for files downloaded via `download_file`
+    ├── download/            # Destination folder for files downloaded via `download_file`
+    └── skills/              # Local Markdown skill guides synced to `~/skills/` on the remote host
 ```
 
 - **100% Portable:** Copy the entire `LabMate-Portable/` folder to another drive or Windows machine to carry your settings, chat history, and downloaded files with you.
@@ -76,7 +77,32 @@ LabMate-Portable/
 
 ---
 
-## 5. Extending with Custom Tools (`@tool` IoC — Development Mode Only)
+## 5. Remote Skill Library (`sync_skills`, `scan_skills`, `read_skill`)
+
+LabMate supports modular Markdown skill guides (`SKILL.md` plus helper scripts or templates) authored locally in **`data/skills/`** and synced to **`~/skills/`** on the remote server. Instead of bloating the system prompt, the agent discovers and reads relevant guides on demand before executing specialized tasks.
+
+### Directory Structure
+Organize skills either as flat folders or grouped into two-level category folders:
+
+```text
+data/skills/
+├── pdf/
+│   ├── SKILL.md             # Primary skill guide (auto-resolved when reading 'pdf')
+│   └── FORMS.md             # Optional supplementary guide
+└── database/                # Optional category grouping (auto-grouped when > 15 skills exist)
+    └── pg-tuning/
+        ├── SKILL.md
+        └── analyze.sh       # Shell scripts automatically receive `chmod +x` on sync
+```
+
+### Workflow
+1. **Author Locally:** Place your `SKILL.md` (and any helper scripts) inside `data/skills/<skill-name>/` (or `data/skills/<category>/<skill-name>/`).
+2. **Incremental Sync (`sync_skills`):** Ask LabMate to *"sync skills"* (or *"sync the pdf skill"*). LabMate computes SHA-256 hashes, uploads **only new or modified files** via SFTP, prunes deleted files, normalizes `CRLF` to `LF` for `.sh` scripts, and maintains `~/skills/.manifest.json` (self-healing automatically if the manifest is missing). Pass `force=true` to re-upload everything.
+3. **On-Demand Discovery & Paginated Reading (`scan_skills` & `read_skill`):** When you request a specialized task, the agent browses `~/skills/` via `scan_skills` (filtering by `category` or keyword `query`) and reads the matching `SKILL.md` via `read_skill`—automatically paginating large guides by line range (`start_line` / `end_line`) so no instructions are lost.
+
+---
+
+## 6. Extending with Custom Tools (`@tool` IoC — Development Mode Only)
 
 > **Note:** Custom tool modules are supported when running LabMate from source in **Development Mode**. To bundle custom tools into a standalone executable, rebuild `LabMate.exe` after adding your module.
 
@@ -88,6 +114,6 @@ To add new capabilities in Development Mode:
 
 ---
 
-## 6. Clean Shutdown
+## 7. Clean Shutdown
 
 Simply close the LabMate window using the **`X`** button. LabMate automatically closes active SFTP/SSH connections and terminates the background server process cleanly without leaving orphan processes in Task Manager.

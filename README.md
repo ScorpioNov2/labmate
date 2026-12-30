@@ -75,7 +75,8 @@ labmate/
 │   │   ├── registry.py
 │   │   ├── shell.py
 │   │   ├── postgres.py
-│   │   └── transfer.py
+│   │   ├── transfer.py
+│   │   └── skills.py
 │   ├── pyproject.toml
 │   └── uv.lock
 ├── chatbox/                # Zero-build Paper-style Web UI rendering SSE & tool logs
@@ -135,6 +136,9 @@ labmate/
 | `download_file` | Downloads logs, configs, or generated artifacts from the remote server into `data/download/` with path-traversal protection. |
 | `inspect_pg_dump` | Parses PostgreSQL custom `.dump` files using `pg_restore` to list schemas/tables or preview sample rows. |
 | `run_psql` | Executes SQL queries directly against a remote PostgreSQL database using `psql`. |
+| `sync_skills` | Incrementally syncs local Markdown skill guides from `data/skills/` to `~/skills/` via SFTP using a self-healing SHA-256 manifest. |
+| `scan_skills` | Lists or searches remote skill guides under `~/skills/` with automatic two-level category grouping when > 15 skills exist. |
+| `read_skill` | Reads remote `SKILL.md` guides with line-range pagination (`start_line`, `end_line`) to prevent middle-truncation on large files. |
 
 ---
 
@@ -172,6 +176,7 @@ Click the **Settings** (gear) icon in the top bar (or use the modal that opens a
 - *"Check system resources, running processes, and open ports on the remote server."*
 - *"Deploy my local project folder `C:\path\to\project` to `~/my-app` on the server and start it on port `8085`."*
 - *"Download the application log file `~/my-app/app.log` into `data/download/app.log`."*
+- *"Sync my local `data/skills/` to the server, read the PDF processing guide, and generate `~/summary.pdf`."*
 
 ---
 
