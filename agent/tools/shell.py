@@ -13,6 +13,7 @@ from tools.registry import tool
         },
         "required": ["command"],
     },
+    primary_arg="command",
 )
 def run_ssh(command: str, ssh: SSHSession) -> str:
     return ssh.exec(command)

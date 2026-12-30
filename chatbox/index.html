@@ -1954,7 +1954,7 @@ function restoreDetails(root, snaps){
    khối nào thì giữ nguyên, trạng thái xem là bất khả xâm phạm.
 ══════════════════════════════════════════ */
 const TOOL_KINDS = ['skill','tool','cmd','command','run','exec','execute','lenh','cong cu','function','ham','script','api','bash','shell','ssh','terminal','python','agent'];
-const TOOL_CMD_KEYS = ['command','cmd','script','code','sql','query','dump_path','remote_path','local_path'];
+
 function tdNorm(s){
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 }
@@ -1997,6 +1997,7 @@ function decorateDetails(root){
         sum.innerHTML = `${svgUse('ico-tool')}${meta.kind ? `<span class="td-kind">${escH(meta.kind)}</span>` : ''}<span class="td-name">${escH(meta.name)}</span>${exitHtml}`;
         /* Args: `{"command": …}` → hộp LỆNH giấy note vàng */
         if (!body.querySelector('.td-cmd-box')){
+            const cmdKey = dt.dataset.cmdKey || '';
             for (const p of Array.from(body.children)){
                 if (p.tagName !== 'P') continue;
                 const pm = p.textContent.match(/^\s*(args|tham\s*số|parameters?)\s*[:：]\s*/i);
@@ -2009,13 +2010,17 @@ function decorateDetails(root){
                     if (j && typeof j === 'object' && !Array.isArray(j)){
                         Object.keys(j).forEach(k => {
                             const v = j[k];
-                            if (TOOL_CMD_KEYS.includes(k) && !cmd){
+                            if (cmdKey && k === cmdKey && !cmd){
                                 cmd = String(v);
                                 fromCmdKey = (k === 'command' || k === 'cmd');
                             } else {
                                 extra.push(k + ': ' + (typeof v === 'string' ? v : JSON.stringify(v)));
                             }
                         });
+                        if (!cmd && extra.length){
+                            cmd = extra.join('\n');
+                            extra = [];
+                        }
                     }
                 } catch(e){}
                 if (!cmd) cmd = raw;
@@ -2287,18 +2292,19 @@ function toApiMessages(records) {
         return null;
     }).filter(Boolean);
 }
-function formatToolDetailsMd(name, argsJson, output) {
+function formatToolDetailsMd(name, argsJson, output, primaryArg = ''){
     const cleaned = String(output ?? '').trim() || '(empty)';
     const fenceLen = Math.max(3, ...Array.from(cleaned.matchAll(/`{3,}/g), m => m[0].length + 1));
     const fence = '`'.repeat(fenceLen);
     let argsLine = '';
-    if (argsJson && String(argsJson).trim()) {
+    if (argsJson && String(argsJson).trim()){
         const safeArgs = String(argsJson).trim().replace(/\r/g, '').replace(/\n/g, '\\n');
         const aFenceLen = Math.max(1, ...Array.from(safeArgs.matchAll(/`+/g), m => m[0].length + 1));
         const aFence = '`'.repeat(aFenceLen);
         argsLine = `**Args:** ${aFence} ${safeArgs} ${aFence}\n\n`;
     }
-    return `\n\n<details>\n<summary><b>Skill:</b> <code>${escH(name)}</code></summary>\n\n${argsLine}${fence}text\n${cleaned}\n${fence}\n\n</details>\n\n`;
+    const cmdAttr = primaryArg ? ` data-cmd-key="${escH(primaryArg)}"` : '';
+    return `\n\n<details${cmdAttr}>\n<summary><b>Tool:</b> <code>${escH(name)}</code></summary>\n\n${argsLine}${fence}text\n${cleaned}\n${fence}\n\n</details>\n\n`;
 }
 function rebuildChat() {
     renderChat([]);
@@ -2333,20 +2339,19 @@ function rebuildChat() {
                             toolMap[tc.id] = { name: fn.name || 'tool', args: fn.arguments || '', output: null };
                         });
                         let j = i + 1;
-                        while (j < history.length && history[j].role === 'tool') {
+                        while (j < history.length && history[j].role === 'tool'){
                             const tr = history[j];
-                            if (tr && toolMap[tr.tool_call_id]) {
+                            if (toolMap[tr.tool_call_id]){
                                 toolMap[tr.tool_call_id].output = tr.content ?? '';
                                 if (tr.ui && tr.ui.args) toolMap[tr.tool_call_id].args = tr.ui.args;
+                                if (tr.ui && tr.ui.primary_arg) toolMap[tr.tool_call_id].primaryArg = tr.ui.primary_arg;
                             }
                             j++;
                         }
                         cur.tool_calls.forEach(tc => {
-                            if (!tc) return;
                             const info = toolMap[tc.id];
-                            if (info) {
-                                const out = info.output !== null ? info.output : '(no output)';
-                                displayMd += formatToolDetailsMd(info.name, info.args, out);
+                            if (info && info.output !== null){
+                                displayMd += formatToolDetailsMd(info.name, info.args, info.output, info.primaryArg || '');
                             }
                         });
                     }
@@ -2835,7 +2840,7 @@ async function send(){
         if (typeof c === 'string' && c){ raw += c; schedRender(); }
         if (delta.tool_result){
             const tr = delta.tool_result;
-            raw += formatToolDetailsMd(tr.name, tr.args, tr.output);
+            raw += formatToolDetailsMd(tr.name, tr.args, tr.output, tr.primary_arg || '');
             schedRender();
         }
         if (Array.isArray(delta.turn_messages)){

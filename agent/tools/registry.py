@@ -2,7 +2,7 @@
 import importlib
 import inspect
 import pkgutil
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 
 class ToolContext:
@@ -21,36 +21,37 @@ class ToolRegistry:
     """Central registry that collects @tool handlers and dispatches LLM tool calls."""
 
     def __init__(self) -> None:
-        self._handlers: Dict[str, Callable[..., str]] = {}
         self._schemas: List[Dict[str, Any]] = []
+        self._handlers: Dict[str, Callable[..., str]] = {}
+        self._primary_args: Dict[str, Optional[str]] = {}
 
     def register(
         self,
         name: str,
         description: str,
         parameters: Dict[str, Any],
+        handler: Callable[..., str],
         requires_ssh: bool = True,
-    ) -> Callable[[Callable[..., str]], Callable[..., str]]:
-        """Decorator to register a function as an LLM-callable tool."""
-        def decorator(func: Callable[..., str]) -> Callable[..., str]:
-            if name in self._handlers:
-                raise ValueError(f"Duplicate tool registration: '{name}'")
+        primary_arg: Optional[str] = None,
+    ) -> None:
+        if name in self._handlers:
+            raise ValueError(f"Duplicate tool registration: '{name}'")
+        self._schemas.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": description,
+                    "parameters": parameters,
+                },
+            }
+        )
+        self._handlers[name] = handler
+        self._primary_args[name] = primary_arg
+        setattr(handler, "_tool_requires_ssh", requires_ssh)
 
-            self._handlers[name] = func
-            self._schemas.append(
-                {
-                    "type": "function",
-                    "function": {
-                        "name": name,
-                        "description": description,
-                        "parameters": parameters,
-                    },
-                }
-            )
-            setattr(func, "_tool_requires_ssh", requires_ssh)
-            return func
-
-        return decorator
+    def get_primary_arg(self, name: str) -> Optional[str]:
+        return self._primary_args.get(name)
 
     @property
     def schemas(self) -> List[Dict[str, Any]]:
@@ -95,4 +96,24 @@ class ToolRegistry:
 
 
 registry = ToolRegistry()
-tool = registry.register
+
+
+def tool(
+    name: str,
+    description: str,
+    parameters: Dict[str, Any],
+    requires_ssh: bool = True,
+    primary_arg: Optional[str] = None,
+) -> Callable[[Callable[..., str]], Callable[..., str]]:
+    def decorator(func: Callable[..., str]) -> Callable[..., str]:
+        registry.register(
+            name=name,
+            description=description,
+            parameters=parameters,
+            handler=func,
+            requires_ssh=requires_ssh,
+            primary_arg=primary_arg,
+        )
+        return func
+
+    return decorator

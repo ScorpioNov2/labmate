@@ -7,7 +7,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 
 from config import Settings
 from ssh import SSHSession
-from tools import TOOLS, ToolContext, execute_tool
+from tools import TOOLS, ToolContext, execute_tool, registry
 
 MAX_STEPS = 100
 MAX_TOOL_OUTPUT_CHARS = 12_000
@@ -267,6 +267,7 @@ async def agent_stream(
                     raw_output = await _run_tool_safely(fn_name, fn_args, context)
                     tool_output = raw_output if isinstance(raw_output, str) else str(raw_output)
 
+                primary_arg = registry.get_primary_arg(fn_name)
                 yield format_sse_chunk(
                     model_name=model,
                     extra_delta={
@@ -274,17 +275,20 @@ async def agent_stream(
                             "tool_call_id": tc["id"],
                             "name": fn_name,
                             "args": json.dumps(fn_args, ensure_ascii=False),
+                            "primary_arg": primary_arg,
                             "output": tool_output,
                         }
                     },
                 )
 
-                tool_msg = {
+                tool_msg: Dict[str, Any] = {
                     "role": "tool",
                     "tool_call_id": tc["id"],
                     "name": fn_name,
                     "content": _truncate_output(tool_output),
                 }
+                if primary_arg:
+                    tool_msg["ui"] = {"primary_arg": primary_arg}
                 conversation.append(tool_msg)
                 turn_messages.append(tool_msg)
 

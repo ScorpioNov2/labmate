@@ -50,6 +50,7 @@ def inspect_pg_dump(dump_path: str, ssh: SSHSession, table_name: str = "", limit
         },
         "required": ["sql"],
     },
+    primary_arg="sql",
 )
 def run_psql(sql: str, ssh: SSHSession, settings: Settings, dbname: str | None = None) -> str:
     ssh_cfg = settings.data["ssh"]
