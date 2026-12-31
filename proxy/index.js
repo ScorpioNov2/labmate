@@ -10,6 +10,8 @@ export { createOpenAIRouter } from './server/openai-router.js';
 export { createGeminiAdapter } from './adapters/gemini.js';
 export { translateOpenAIToGemini, createSseParser, sanitizeToolSchema } from './adapters/gemini-codec.js';
 export { createOpenAIAdapter } from './adapters/openai.js';
+export { createAnthropicAdapter } from './adapters/anthropic.js';
+export { translateOpenAIToAnthropic } from './adapters/anthropic-codec.js';
 export { createTransportOrchestrator } from './transport/orchestrator.js';
 export { RawConnectAgent } from './transport/raw-connect-agent.js';
 export {

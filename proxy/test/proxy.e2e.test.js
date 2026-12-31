@@ -17,6 +17,7 @@ import {
   createOpenAIRouter,
   createGeminiAdapter,
   createOpenAIAdapter,
+  createAnthropicAdapter,
   createTransportOrchestrator,
   normalizeProxyConfig,
   TransportError
@@ -194,6 +195,35 @@ describe('Proxy Module E2E Suite', () => {
           return;
         }
 
+        // Anthropic Messages API endpoint
+        if (req.url === '/v1/messages') {
+          const parsed = JSON.parse(raw || '{}');
+          if (parsed.stream) {
+            res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+            const events = [
+              { event: 'content_block_start', data: { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_01abc', name: 'run_ssh', input: {} } } },
+              { event: 'content_block_delta', data: { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"command":"uname -a"}' } } },
+              { event: 'message_delta', data: { type: 'message_delta', delta: { stop_reason: 'tool_use' } } },
+              { event: 'message_stop', data: { type: 'message_stop' } }
+            ];
+            for (const item of events) {
+              res.write(`event: ${item.event}\ndata: ${JSON.stringify(item.data)}\n\n`);
+            }
+            res.end();
+          } else {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({
+              id: 'msg_01xyz',
+              type: 'message',
+              role: 'assistant',
+              model: parsed.model,
+              stop_reason: 'end_turn',
+              content: [{ type: 'text', text: `Claude reply (${parsed.model}): system=${parsed.system?.[0]?.text || 'none'}` }]
+            }));
+          }
+          return;
+        }
+
         res.writeHead(404);
         res.end('Not found');
       });
@@ -234,8 +264,19 @@ describe('Proxy Module E2E Suite', () => {
       baseUrl: `https://127.0.0.1:${upstreamPort}/v1`
     });
 
+    const anthropicAdapter = createAnthropicAdapter({
+      transport,
+      apiKey: TEST_CONFIG.anthropicKey || 'test-ant-key',
+      baseUrl: `https://127.0.0.1:${upstreamPort}/v1`,
+      defaultModel: TEST_CONFIG.anthropicModel || 'claude-sonnet-4-20250514'
+    });
+
     const router = createOpenAIRouter({
-      adapters: { gemini: geminiAdapter, [TEST_CONFIG.openaiProvider]: openaiAdapter },
+      adapters: {
+        gemini: geminiAdapter,
+        anthropic: anthropicAdapter,
+        [TEST_CONFIG.openaiProvider]: openaiAdapter
+      },
       defaultProvider: 'gemini'
     });
 
@@ -380,5 +421,57 @@ describe('Proxy Module E2E Suite', () => {
       headers: { 'Sec-Fetch-Site': 'cross-site' }
     });
     assert.equal(res.status, 403);
+  });
+
+  it('9. Translates non-streaming OpenAI request to Anthropic Messages API', async () => {
+    const anthropicModel = TEST_CONFIG.anthropicModel || 'claude-sonnet-4-20250514';
+    const res = await fetch(`http://127.0.0.1:${gatewayPort}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: `anthropic/${anthropicModel}`,
+        stream: false,
+        messages: [
+          { role: 'system', content: 'Be concise' },
+          { role: 'user', content: 'Hello Claude' }
+        ]
+      })
+    });
+
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(
+      data.choices[0].message.content,
+      `Claude reply (${anthropicModel}): system=Be concise`
+    );
+    assert.equal(data.choices[0].finish_reason, 'stop');
+  });
+
+  it('10. Streams Anthropic tool_use SSE events as OpenAI tool_calls chunks', async () => {
+    const anthropicModel = TEST_CONFIG.anthropicModel || 'claude-sonnet-4-20250514';
+    const res = await fetch(`http://127.0.0.1:${gatewayPort}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: `anthropic/${anthropicModel}`,
+        stream: true,
+        tools: [{
+          type: 'function',
+          function: {
+            name: 'run_ssh',
+            parameters: { type: 'object', properties: { command: { type: 'string' } } }
+          }
+        }],
+        messages: [{ role: 'user', content: 'Check kernel version' }]
+      })
+    });
+
+    assert.equal(res.status, 200);
+    const sseText = await res.text();
+    assert.match(sseText, /"id":"toolu_01abc"/);
+    assert.match(sseText, /"name":"run_ssh"/);
+    assert.match(sseText, /\\"command\\":\\"uname -a\\"/);
+    assert.match(sseText, /"finish_reason":"tool_calls"/);
+    assert.match(sseText, /data: \[DONE\]/);
   });
 });

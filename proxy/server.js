@@ -13,6 +13,7 @@ import {
   createTransportOrchestrator,
   createGeminiAdapter,
   createOpenAIAdapter,
+  createAnthropicAdapter,
   createOpenAIRouter
 } from './index.js';
 
@@ -48,6 +49,13 @@ if (cfg.adapters.openai.apiKey) {
     name: 'openai',
     transport,
     ...cfg.adapters.openai
+  });
+}
+
+if (cfg.adapters.anthropic?.apiKey) {
+  adapters.anthropic = createAnthropicAdapter({
+    transport,
+    ...cfg.adapters.anthropic
   });
 }
 

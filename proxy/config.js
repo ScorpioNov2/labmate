@@ -79,6 +79,12 @@ export function loadProxyGatewayConfig({ env = process.env, envFilePath, overrid
         apiKey: mergedEnv.OPENAI_API_KEY || '',
         baseUrl: mergedEnv.OPENAI_BASE_URL || 'https://api.openai.com/v1',
         defaultModel: mergedEnv.OPENAI_MODEL || ''
+      },
+      anthropic: {
+        apiKey: mergedEnv.ANTHROPIC_API_KEY || '',
+        baseUrl: mergedEnv.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1',
+        defaultModel: mergedEnv.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514',
+        defaultMaxTokens: Number(mergedEnv.ANTHROPIC_MAX_TOKENS) || 8192
       }
     }
   };
