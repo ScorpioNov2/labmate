@@ -1,15 +1,19 @@
 # LabMate User Guide
 
-This guide explains how to configure, run, and manage data in **LabMate** across **Windows**, **macOS**, and **Linux** (both in development mode and as standalone releases).
+This guide explains how to configure, run, and manage data in **LabMate** across **Windows**, **macOS**, and **Linux** (both in development mode and as standalone releases) — using either a **100% local LLM (`llama.cpp`)** or **frontier cloud models via the standalone `proxy/` gateway**.
 
 ---
 
 ## 1. Prerequisites
 
-1. **Local LLM Server (`llama.cpp` / Ollama / LM Studio):**
-   - Must expose an OpenAI-compatible `/v1/chat/completions` endpoint with tool-calling (`--jinja`) enabled (default: `http://127.0.0.1:8000/v1`).
-   - **For `llama.cpp` with Qwen3 / Qwen3.5 models:** Use **`llama.cpp` build `b10700` or newer** with `--jinja --reasoning on`. Earlier builds had a `peg-native` streaming parser bug that misrouted `<tool_call>` blocks into `reasoning_content` during multi-turn tool calls.
-   - If using the bundled `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local environment and start the server.
+1. **LLM Backend (Choose Option A or Option B):**
+   - **Option A — Local LLM Server (`llama.cpp` / Ollama / LM Studio):**
+     - Must expose an OpenAI-compatible `/v1/chat/completions` endpoint with tool-calling (`--jinja`) enabled (default: `http://127.0.0.1:8080/v1`).
+     - **For `llama.cpp` with Qwen3 / Qwen3.5 models:** Use **`llama.cpp` build `b10700` or newer** with `--jinja --reasoning on`. Earlier builds had a `peg-native` streaming parser bug that misrouted `<tool_call>` blocks into `reasoning_content` during multi-turn tool calls.
+     - If using the bundled `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local environment and start the server.
+   - **Option B — Cloud Models via Built-in Proxy Gateway (`proxy/`):**
+     - Requires **Node.js `18.17+`** (zero `npm install` needed).
+     - Copy `proxy/.env.example` to `proxy/.env`, add your `GEMINI_API_KEY` (or `OPENAI_API_KEY` / compatible provider URL) and optional `PROXY_*` tunnel settings, then run `node proxy/server.js` (default: `http://127.0.0.1:8000/v1`). See [`proxy/README.md`](../proxy/README.md) for full details.
 
 2. **Remote UNIX/Linux/BSD Server:**
    - Accessible over SSH (`port 22` or custom port).
@@ -31,6 +35,7 @@ This guide explains how to configure, run, and manage data in **LabMate** across
 > **Note:** On first launch of the Windows Portable executable, wait 3–8 seconds while the single-file bundle extracts its runtime.
 
 ### Option B: Development Mode (`uv`)
+If using cloud models via `proxy/`, start the proxy gateway in a separate terminal first (`node proxy/server.js`), then launch the desktop app:
 ```powershell
 cd agent
 uv sync
@@ -44,9 +49,14 @@ uv run python main.py
 On first launch, SSH starts disconnected (`SSH: DISCONNECTED` badge in the top bar) and the **Settings** modal opens automatically. You can also open it anytime via the **gear icon** in the toolbar.
 
 ### LLM Settings
-- **Base URL:** Local or cloud OpenAI-compatible inference endpoint (e.g., `http://127.0.0.1:8000/v1`). Do **not** point this to LabMate's own proxy port (`8001`), as self-looping requests will be rejected.
-- **API Key:** Any placeholder string for local servers (e.g., `sk-no-key`).
-- **Model:** Model identifier served by your LLM backend (e.g., `qwen3.5-9b`).
+- **Base URL:** Local or proxy OpenAI-compatible inference endpoint:
+  - **Local `llama.cpp`:** `http://127.0.0.1:8080/v1`
+  - **Cloud `proxy/` Gateway:** `http://127.0.0.1:8000/v1`
+  - *Important:* Do **not** point this to LabMate's own FastAPI backend port (`8001`), as self-looping requests will be rejected.
+- **API Key:** Any placeholder string (e.g., `sk-no-key`) when connecting to local `llama.cpp` or `proxy/` (since `proxy/` injects your real `GEMINI_API_KEY` / `OPENAI_API_KEY` from `proxy/.env`).
+- **Model:**
+  - **Local mode:** Model identifier served by your local backend (e.g., `qwen3.5-9b`).
+  - **Cloud `proxy/` mode:** Model name with optional provider prefix (e.g., `gemini-2.5-flash`, `gemini/gemini-2.5-pro`, or `openai/gpt-4o-mini`). Unprefixed models automatically route to `DEFAULT_PROVIDER` configured in `proxy/.env`.
 - **Real-Time Thinking:** When using reasoning models (e.g., Qwen3/3.5, DeepSeek-R1), LabMate streams `reasoning_content` live inside collapsible **Thinking** blocks alongside tool execution logs.
 
 ### SSH & PostgreSQL Settings
@@ -108,7 +118,7 @@ data/skills/
 
 To add new capabilities in Development Mode:
 1. Create a new Python module inside `agent/tools/` (e.g., `agent/tools/docker.py`).
-2. Decorate your function with `@tool(name=..., description=..., parameters=...)` from `tools.registry`.
+2. Decorate your function with `@tool(name=..., description=..., parameters=..., primary_arg=...)` from `tools.registry`.
 3. Declare runtime dependencies (`ssh: SSHSession`, `settings: Settings`) as function parameters — the IoC container automatically injects them at execution time.
 4. Set `requires_ssh=False` in `@tool(...)` if the tool runs purely on the local machine without needing an active SSH session.
 
@@ -116,4 +126,4 @@ To add new capabilities in Development Mode:
 
 ## 7. Clean Shutdown
 
-Simply close the LabMate window using the **`X`** button. LabMate automatically closes active SFTP/SSH connections and terminates the background server process cleanly without leaving orphan processes in Task Manager.
+Simply close the LabMate window using the **`X`** button. LabMate automatically closes active SFTP/SSH connections and terminates the background server process cleanly without leaving orphan processes in Task Manager. If running `proxy/server.js`, stop it with `Ctrl + C` for a graceful shutdown.
