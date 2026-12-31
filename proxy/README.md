@@ -182,7 +182,10 @@ server.listen(cfg.server.port, cfg.server.host, () => {
 | `OPENAI_API_KEY` | `""` | API key for the OpenAI-compatible pass-through upstream. |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Upstream base URL (OpenAI, DeepSeek, Zhipu GLM, Groq, OpenRouter, etc.). |
 | `OPENAI_MODEL` | `""` | Default model ID for the OpenAI-compatible adapter. |
-
+| `ANTHROPIC_API_KEY` | `""` | Anthropic API key (`x-api-key`) for Claude models. |
+| `ANTHROPIC_BASE_URL` | `https://api.anthropic.com/v1` | Upstream Anthropic Messages API base URL. |
+| `ANTHROPIC_MODEL` | `claude-sonnet-4-20250514` | Default Claude model ID when unspecified. |
+| `ANTHROPIC_MAX_TOKENS` | `8192` | Required `max_tokens` limit sent to Anthropic `/v1/messages`. |
 ---
 
 ## 6. Testing
