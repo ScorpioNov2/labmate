@@ -1,0 +1,15 @@
+{
+  "name": "@labmate/proxy",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Standalone zero-dependency Node.js OpenAI-compatible gateway and outbound HTTP/HTTPS CONNECT tunnel.",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}

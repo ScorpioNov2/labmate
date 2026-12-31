@@ -1,0 +1,14 @@
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Optional dependencies & runtime artifacts
+node_modules/
+npm-debug.log*
+*.log
+
+# Test coverage & OS files
+coverage/
+.DS_Store
+Thumbs.db
