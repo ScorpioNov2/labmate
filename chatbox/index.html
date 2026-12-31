@@ -1670,53 +1670,292 @@ function renderMD(src){
 }
 
 /* ══════════════════════════════════════════
-   KATEX — render $…$ / $$…$$ trên DOM, SAU sanitize
-   marked/DOMPurify không hiểu công thức; ta quét text-node của
-   .md-rendered rồi thay bằng HTML do katex tự sinh — chuỗi
-   sinh ra đã escape bên trong, chỉ chèn vào span tự tạo
-   (không nhận HTML lạ từ nội dung chat).
+   KATEX — bảo vệ ruột công thức trước marked/DOMPurify,
+   sau đó tách text-node trên .md-rendered và render bằng KaTeX.
 ══════════════════════════════════════════ */
 const hasKatex  = () => typeof katex !== 'undefined' && typeof katex.renderToString === 'function';
 const KTX_SKIP_TAGS = { PRE:1, CODE:1, SCRIPT:1, STYLE:1, TEXTAREA:1 };
+const DOLLAR = String.fromCharCode(36);
+const DBL_DOLLAR = DOLLAR + DOLLAR;
+const ESC_DOLLAR_RE = new RegExp('\\\\' + DOLLAR, 'g');
+const MATH_TRIGGER_RE = new RegExp('[' + DOLLAR + '\\uE001\\uE003]');
 
-/* Placeholder private-use thay cho cặp escape toán học — marked nuốt
-   dấu \ của escape (\$→$, \(→(, \\→\) nên phải đổi trước khi parse:
-   \uE000=\$  \uE001=\(  \uE002=\)  \uE003=\[  \uE004=\]  \uE005=\\ */
-function mdProtect(src){
-    /* vùng code (fence ``` và inline `…`) giữ nguyên từng ký tự */
-    const re = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1\2[ \t]*(?=\n|$)|$)|`+[^`\n]+`+/gm;
-    let last = 0, out = '', m;
-    const esc = s => s
+/* Mã hóa toàn bộ ký tự điều khiển/dấu câu ASCII (0x00–0x7E, trừ chữ cái, số, dấu cách)
+   trong ruột công thức sang vùng Unicode Private Use (\uE100–\uE17E) */
+function encodeMathInner(tex) {
+    return String(tex).replace(/[\x00-\x1F\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/g, (ch) =>
+        String.fromCharCode(0xE100 + ch.charCodeAt(0))
+    );
+}
+
+function decodeMathInner(tex) {
+    return String(tex).replace(/[\uE100-\uE17E]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0xE100)
+    );
+}
+
+/* Kiểm tra chuỗi bên trong $...$ không chứa dấu backtick mở dở (tránh $10 ăn nhầm vào `echo $PATH`) */
+function hasBalancedBackticks(str) {
+    let i = 0;
+    while (i < str.length) {
+        if (str[i] === '`') {
+            let len = 1;
+            while (str[i + len] === '`') len++;
+            const fence = '`'.repeat(len);
+            let close = str.indexOf(fence, i + len);
+            while (close > -1 && (str[close - 1] === '`' || str[close + len] === '`')) {
+                close = str.indexOf(fence, close + 1);
+            }
+            if (close === -1) return false;
+            i = close + len;
+            continue;
+        }
+        i++;
+    }
+    return true;
+}
+
+function protectTextBlock(block) {
+    const lines = block.split('\n');
+    const parseLine = line => {
+        const m = line.match(/^((?:[ \t]*>[ \t]?)*)([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)?(.*)$/);
+        return {
+            quotePrefix: (m.at(1) || '').replace(/\s+/g, ''),
+            hasListMarker: Boolean(m.at(2)),
+            content: m.at(3) || ''
+        };
+    };
+
+    const inlineCodeRe = /(`+)(?!`)(?:(?!\1)[^\n])+\1/g;
+    const escapePipesInCode = str => {
+        inlineCodeRe.lastIndex = 0;
+        return str.replace(inlineCodeRe, code =>
+            code.replace(/(\\*)(\|)/g, (_, slashes, pipe) =>
+                slashes.length % 2 === 1 ? slashes + pipe : slashes + '\\' + pipe
+            )
+        );
+    };
+
+    const countCells = rowContent => {
+        const trimmed = rowContent.trim().replace(/^\|/, '').replace(/((?:^|[^\\])(?:\\\\)*)\|$/, '$1');
+        let count = 1, i = 0;
+        while (i < trimmed.length) {
+            if (trimmed[i] === '`') {
+                let len = 1;
+                while (trimmed[i + len] === '`') len++;
+                const fence = '`'.repeat(len);
+                let close = trimmed.indexOf(fence, i + len);
+                while (close > -1 && (trimmed[close - 1] === '`' || trimmed[close + len] === '`')) {
+                    close = trimmed.indexOf(fence, close + 1);
+                }
+                if (close > -1) {
+                    i = close + len;
+                    continue;
+                }
+            }
+            if (trimmed[i] === '\\') {
+                if (trimmed[i + 1] === '(') {
+                    const end = trimmed.indexOf('\\)', i + 2);
+                    if (end > -1) {
+                        i = end + 2;
+                        continue;
+                    }
+                }
+                if (trimmed[i + 1] === '[') {
+                    const end = trimmed.indexOf('\\]', i + 2);
+                    if (end > -1) {
+                        i = end + 2;
+                        continue;
+                    }
+                }
+                i += 2;
+                continue;
+            }
+            if (trimmed[i] === '$') {
+                if (trimmed[i + 1] === '$') {
+                    const end = trimmed.indexOf('$$', i + 2);
+                    if (end > -1) {
+                        i = end + 2;
+                        continue;
+                    }
+                } else {
+                    let close = i + 1;
+                    while (close < trimmed.length) {
+                        if (trimmed[close] === '\\') {
+                            close += 2;
+                            continue;
+                        }
+                        if (trimmed[close] === '$') break;
+                        close++;
+                    }
+                    if (close < trimmed.length) {
+                        const inner = trimmed.slice(i + 1, close);
+                        const nextCh = trimmed[close + 1] || '';
+                        if (inner && !/^\s|\s$/.test(inner) && !/\d/.test(nextCh) && hasBalancedBackticks(inner)) {
+                            i = close + 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+            if (trimmed[i] === '|') count++;
+            i++;
+        }
+        return count;
+    };
+
+    const delimiterRe = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$|^\s*\|\s*:?-{3,}:?\s*\|\s*$/;
+    const interruptRe = /^\s{0,3}(?:#{1,6}(?:\s|$)|(?:[-*_]\s*){3,}$|`{3,}|~{3,})/;
+    const hasPipeRe = /\|/;
+
+    const parsed = lines.map(parseLine);
+    const tableRows = new Array(lines.length).fill(false);
+
+    const isTableContent = (row, baseQuote, allowListMarker) =>
+        row.quotePrefix === baseQuote &&
+        (allowListMarker || !row.hasListMarker) &&
+        !interruptRe.test(row.content) &&
+        hasPipeRe.test(row.content);
+
+    for (let idx = 0; idx < parsed.length; idx++) {
+        const cur = parsed[idx];
+        if (cur.hasListMarker || !delimiterRe.test(cur.content)) continue;
+        if (idx === 0 || !isTableContent(parsed[idx - 1], cur.quotePrefix, true)) continue;
+        if (countCells(parsed[idx - 1].content) !== countCells(cur.content)) continue;
+
+        tableRows[idx - 1] = true;
+        tableRows[idx] = true;
+
+        for (let r = idx + 1; r < parsed.length && isTableContent(parsed[r], cur.quotePrefix, false); r++) {
+            tableRows[r] = true;
+        }
+    }
+
+    const tableSafeBlock = lines
+        .map((line, idx) => (tableRows[idx] ? escapePipesInCode(line) : line))
+        .join('\n');
+
+    const txt = tableSafeBlock
         .replace(/\\\\/g, '\uE005')
-        .replace(/\\\$/g, '\uE000')
+        .replace(ESC_DOLLAR_RE, '\uE000')
         .replace(/\\\(/g, '\uE001')
         .replace(/\\\)/g, '\uE002')
         .replace(/\\\[/g, '\uE003')
         .replace(/\\\]/g, '\uE004');
-    while ((m = re.exec(src))){
-        out += esc(src.slice(last, m.index)) + m[0];
-        last = m.index + m[0].length;
+
+    let out = '', i = 0;
+    while (i < txt.length) {
+        if (txt[i] === '`') {
+            let len = 1;
+            while (txt[i + len] === '`') len++;
+            const fence = '`'.repeat(len);
+            let close = txt.indexOf(fence, i + len);
+            while (close > -1 && (txt[close - 1] === '`' || txt[close + len] === '`')) {
+                close = txt.indexOf(fence, close + 1);
+            }
+            if (close > -1 && !txt.slice(i + len, close).includes('\n')) {
+                out += txt.slice(i, close + len);
+                i = close + len;
+                continue;
+            }
+        }
+        if (txt.startsWith('\uE003', i)) {
+            const end = txt.indexOf('\uE004', i + 1);
+            if (end > -1) {
+                out += '\uE003' + encodeMathInner(txt.slice(i + 1, end)) + '\uE004';
+                i = end + 1;
+                continue;
+            }
+        }
+        if (txt.startsWith('\uE001', i)) {
+            const end = txt.indexOf('\uE002', i + 1);
+            if (end > -1) {
+                out += '\uE001' + encodeMathInner(txt.slice(i + 1, end)) + '\uE002';
+                i = end + 1;
+                continue;
+            }
+        }
+        if (txt.startsWith(DBL_DOLLAR, i)) {
+            const end = txt.indexOf(DBL_DOLLAR, i + 2);
+            if (end > -1) {
+                out += DBL_DOLLAR + encodeMathInner(txt.slice(i + 2, end)) + DBL_DOLLAR;
+                i = end + 2;
+                continue;
+            }
+        }
+        if (txt[i] === DOLLAR) {
+            const close = txt.indexOf(DOLLAR, i + 1);
+            const inner = close > -1 ? txt.slice(i + 1, close) : '';
+            const nextCh = close > -1 ? (txt[close + 1] || '') : '';
+            if (
+                inner &&
+                !/[\n]/.test(inner) &&
+                !/^\s|\s$/.test(inner) &&
+                !/\d/.test(nextCh) &&
+                hasBalancedBackticks(inner)
+            ) {
+                out += DOLLAR + encodeMathInner(inner) + DOLLAR;
+                i = close + 1;
+                continue;
+            }
+        }
+        out += txt[i];
+        i++;
     }
-    return out + esc(src.slice(last));
+    return out;
 }
-/* placeholder → ký tự hiển thị; raw=true thì y hệt như đã gõ */
-function ktxRestore(s, raw){
-    const map = raw
-        ? [ [/\uE000/g, '\\$'], [/\uE005/g, '\\\\'] ]
-        : [ [/\uE000/g, '$'],    [/\uE005/g, '\\']    ];
-    let r = String(s);
-    map.forEach(p => { r = r.replace(p[0], p[1]); });
-    return r
+
+/* Bước 2a: Khoanh vùng code block (trạng thái inFence) và đẩy văn bản thường vào protectTextBlock */
+function mdProtect(src) {
+    const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let textBuf = [];
+    let inFence = false, fenceCh = '`', fenceLen = 3;
+
+    const flushText = () => {
+        if (textBuf.length) {
+            out.push(protectTextBlock(textBuf.join('\n')));
+            textBuf = [];
+        }
+    };
+
+    for (const ln of lines) {
+        if (inFence) {
+            out.push(ln);
+            const closeRe = fenceCh === '`' ? /^[ ]{0,3}(`{3,})[ \t]*$/ : /^[ ]{0,3}(~{3,})[ \t]*$/;
+            const cm = ln.match(closeRe);
+            if (cm && cm.at(1).length >= fenceLen) inFence = false;
+            continue;
+        }
+        const fm = ln.match(/^[ ]{0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$/);
+        if (fm) {
+            flushText();
+            inFence = true;
+            fenceCh = fm.at(1)[0];
+            fenceLen = fm.at(1).length;
+            out.push(ln);
+            continue;
+        }
+        textBuf.push(ln);
+    }
+    flushText();
+    return out.join('\n');
+}
+
+/* Khôi phục placeholder về ký tự hiển thị; raw=true thì giữ nguyên văn như đã gõ */
+function ktxRestore(s, raw) {
+    return decodeMathInner(s)
+        .replace(/\uE000/g, raw ? '\\' + DOLLAR : DOLLAR)
+        .replace(/\uE005/g, raw ? '\\\\' : '\\')
         .replace(/\uE001/g, '\\(').replace(/\uE002/g, '\\)')
         .replace(/\uE003/g, '\\[').replace(/\uE004/g, '\\]');
 }
 
-function ktxRender(tex, display){
+function ktxRender(tex, display) {
     if (!hasKatex()) return null;
     try {
-        /* placeholder bên trong công thức → LaTeX tương ứng */
-        tex = String(tex)
-            .replace(/\uE000/g, '\\$')
+        tex = decodeMathInner(tex)
+            .replace(/\uE000/g, '\\' + DOLLAR)
             .replace(/\uE001/g, '(').replace(/\uE002/g, ')')
             .replace(/\uE003/g, '[').replace(/\uE004/g, ']')
             .replace(/\uE005/g, '\\\\');
@@ -1726,53 +1965,51 @@ function ktxRender(tex, display){
             strict: false,
             output: 'html'
         });
-    } catch(e){ return null; }
+    } catch (e) { return null; }
 }
-/* Tách chuỗi: \[…\] $$…$$ (display), \(…\) $…$ (inline).
-   Chống lùng tiền ($): nội dung rỗng / có \n / bắt đầu–kết thúc
-   bằng khoảng trắng đều bị bỏ qua. */
-function ktxSplit(txt){
+
+/* Bước 6: Tách chuỗi trên DOM: \[…\] $$…$$ (display), \(…\) $…$ (inline) */
+function ktxSplit(txt) {
     const out = [];
     let buf = '', i = 0;
-    const flush = () => { if (buf){ out.push({ text: buf }); buf = ''; } };
-    while (i < txt.length){
-        /* \[…\] — display */
-        if (txt.startsWith('\uE003', i)){
+    const flush = () => { if (buf) { out.push({ text: buf }); buf = ''; } };
+    while (i < txt.length) {
+        if (txt.startsWith('\uE003', i)) {
             const end = txt.indexOf('\uE004', i + 1);
-            if (end > -1){
+            if (end > -1) {
                 flush();
                 out.push({ math: txt.slice(i + 1, end), display: true, open: '\\[', close: '\\]' });
                 i = end + 1;
                 continue;
             }
         }
-        /* \(…\) — inline */
-        if (txt.startsWith('\uE001', i)){
+        if (txt.startsWith('\uE001', i)) {
             const end = txt.indexOf('\uE002', i + 1);
-            if (end > -1){
+            if (end > -1) {
                 flush();
                 out.push({ math: txt.slice(i + 1, end), display: false, open: '\\(', close: '\\)' });
                 i = end + 1;
                 continue;
             }
         }
-        if (txt.startsWith('$$', i)){
-            const end = txt.indexOf('$$', i + 2);
-            if (end > -1){
+        if (txt.startsWith(DBL_DOLLAR, i)) {
+            const end = txt.indexOf(DBL_DOLLAR, i + 2);
+            if (end > -1) {
                 flush();
-                out.push({ math: txt.slice(i + 2, end), display: true, open: '$$', close: '$$' });
+                out.push({ math: txt.slice(i + 2, end), display: true, open: DBL_DOLLAR, close: DBL_DOLLAR });
                 i = end + 2;
                 continue;
             }
         }
         const ch = txt[i];
-        if (ch === '$'){
-            if (buf.endsWith('\\')){ buf = buf.slice(0, -1) + '$'; i++; continue; }
-            const close = txt.indexOf('$', i + 1);
+        if (ch === DOLLAR) {
+            if (buf.endsWith('\\')) { buf = buf.slice(0, -1) + DOLLAR; i++; continue; }
+            const close = txt.indexOf(DOLLAR, i + 1);
             const inner = close > -1 ? txt.slice(i + 1, close) : '';
-            if (inner && !/[\n]/.test(inner) && !/^\s|\s$/.test(inner)){
+            const nextCh = close > -1 ? (txt[close + 1] || '') : '';
+            if (inner && !/[\n]/.test(inner) && !/^\s|\s$/.test(inner) && !/\d/.test(nextCh)) {
                 flush();
-                out.push({ math: inner, display: false, open: '$', close: '$' });
+                out.push({ math: inner, display: false, open: DOLLAR, close: DOLLAR });
                 i = close + 1;
                 continue;
             }
@@ -1783,19 +2020,19 @@ function ktxSplit(txt){
     flush();
     return out;
 }
-function ktxReplaceNode(node){
+
+function ktxReplaceNode(node) {
     const parts = ktxSplit(node.nodeValue);
-    if (parts.length === 1 && parts[0].text !== undefined) return;   /* không có công thức */
+    if (parts.length === 1 && parts.at(0).text !== undefined) return;
     const frag = document.createDocumentFragment();
     parts.forEach(p => {
-        if (p.text !== undefined){ frag.appendChild(document.createTextNode(ktxRestore(p.text))); return; }
+        if (p.text !== undefined) { frag.appendChild(document.createTextNode(ktxRestore(p.text))); return; }
         const span = document.createElement('span');
         const html = ktxRender(p.math, p.display);
-        if (html){
+        if (html) {
             span.className = p.display ? 'ktx-block' : 'ktx-inline';
             span.innerHTML = html;
         } else {
-            /* offline / công thức lỗi — giữ nguyên văn như đã gõ */
             span.className = 'ktx-raw';
             span.textContent = p.open + ktxRestore(p.math, true) + p.close;
         }
@@ -1803,34 +2040,35 @@ function ktxReplaceNode(node){
     });
     if (node.parentNode) node.parentNode.replaceChild(frag, node);
 }
-function renderMathAll(root){
+
+function renderMathAll(root) {
     if (!root) return;
     const scopes = [];
     if (root.classList && root.classList.contains('md-rendered')) scopes.push(root);
     root.querySelectorAll('.md-rendered').forEach(el => scopes.push(el));
     scopes.forEach(scope => {
-        if (hasKatex()){
-            /* pass 1 — công thức: bỏ qua pre/code (kể cả span hljs bên trong)
-               bằng cách leo tổ tiên đến scope; bỏ cả khối đã render */
+        if (hasKatex()) {
             const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
-                acceptNode(n){
+                acceptNode(n) {
                     let p = n.parentElement;
-                    while (p && p !== scope){
+                    while (p && p !== scope) {
                         if (KTX_SKIP_TAGS[p.tagName]) return NodeFilter.FILTER_REJECT;
                         if (p.classList && (p.classList.contains('ktx-block') || p.classList.contains('ktx-inline') || p.classList.contains('ktx-raw'))) return NodeFilter.FILTER_REJECT;
                         p = p.parentElement;
                     }
-                    return /[$\uE001\uE003]/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+                    return MATH_TRIGGER_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
                 }
             });
             const nodes = [];
             while (walker.nextNode()) nodes.push(walker.currentNode);
             nodes.forEach(ktxReplaceNode);
         }
-        /* pass 2 — đổi placeholder còn sót (kể cả trong code) về ký tự thật */
+        /* Pass 2 — dọn dẹp mọi placeholder còn sót (kể cả trong code) về ký tự thật */
         const fixer = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
         const fixNodes = [];
-        while (fixer.nextNode()) if (/[\uE000-\uE005]/.test(fixer.currentNode.nodeValue)) fixNodes.push(fixer.currentNode);
+        while (fixer.nextNode()) {
+            if (/[\uE000-\uE005\uE100-\uE17E]/.test(fixer.currentNode.nodeValue)) fixNodes.push(fixer.currentNode);
+        }
         fixNodes.forEach(n => { n.nodeValue = ktxRestore(n.nodeValue); });
     });
 }
