@@ -1,7 +1,12 @@
 """FastAPI application: config/connect routes, OpenAI-compatible chat route, and static UI."""
+import os
+import sys
 import json
 import time
 import uuid
+import shutil
+import subprocess
+from pathlib import Path
 from typing import Any, Dict, List, AsyncGenerator
 
 import paramiko
@@ -13,7 +18,7 @@ from pydantic import BaseModel
 
 from agent import agent_stream, build_system_prompt, format_sse_chunk
 from config import Settings
-from paths import get_resource_path
+from paths import get_resource_path, get_data_dir
 from ssh import SSHSession
 
 
@@ -26,6 +31,210 @@ class ChatRequest(BaseModel):
 class ConnectRequest(BaseModel):
     llm: Dict[str, Any] = {}
     ssh: Dict[str, Any] = {}
+
+
+class OpenDownloadRequest(BaseModel):
+    rel_path: str
+    reveal_in_folder: bool = False
+
+
+def _get_download_root() -> Path:
+    root = Path(get_data_dir()) / "download"
+    root.mkdir(parents=True, exist_ok=True)
+    return root.resolve()
+
+
+def _resolve_safe_download_path(rel_path: str, download_root: Path | None = None) -> Path:
+    root = download_root or _get_download_root()
+    clean_rel = str(rel_path or "").strip().replace("\\", "/")
+
+    if (
+        not clean_rel
+        or clean_rel.startswith("/")
+        or ":" in clean_rel
+        or ".." in clean_rel.split("/")
+    ):
+        raise HTTPException(status_code=400, detail="Invalid file path.")
+
+    target = (root / clean_rel).resolve()
+
+    try:
+        target.relative_to(root)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Path traversal blocked.")
+
+    if target == root or target.is_dir():
+        raise HTTPException(status_code=400, detail="Directory target not allowed.")
+
+    return target
+
+
+def _reveal_in_file_manager(target: Path) -> None:
+    target = target.resolve()
+
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            import time
+            from ctypes import wintypes
+
+            ole32 = ctypes.WinDLL("ole32")
+            shell32 = ctypes.WinDLL("shell32")
+            user32 = ctypes.WinDLL("user32")
+            kernel32 = ctypes.WinDLL("kernel32")
+
+            ole32.CoInitialize.argtypes = [wintypes.LPVOID]
+            ole32.CoInitialize.restype = ctypes.HRESULT
+            ole32.CoUninitialize.argtypes = []
+            ole32.CoUninitialize.restype = None
+
+            shell32.ILCreateFromPathW.argtypes = [wintypes.LPCWSTR]
+            shell32.ILCreateFromPathW.restype = wintypes.LPVOID
+            shell32.SHOpenFolderAndSelectItems.argtypes = [
+                wintypes.LPVOID,
+                wintypes.UINT,
+                wintypes.LPVOID,
+                wintypes.DWORD,
+            ]
+            shell32.SHOpenFolderAndSelectItems.restype = ctypes.HRESULT
+            shell32.ILFree.argtypes = [wintypes.LPVOID]
+            shell32.ILFree.restype = None
+
+            WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+            user32.EnumWindows.argtypes = [WNDENUMPROC, wintypes.LPARAM]
+            user32.EnumWindows.restype = wintypes.BOOL
+            user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+            user32.GetClassNameW.restype = ctypes.c_int
+            user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+            user32.GetWindowTextW.restype = ctypes.c_int
+            user32.IsWindowVisible.argtypes = [wintypes.HWND]
+            user32.IsWindowVisible.restype = wintypes.BOOL
+            user32.AllowSetForegroundWindow.argtypes = [wintypes.DWORD]
+            user32.AllowSetForegroundWindow.restype = wintypes.BOOL
+            user32.GetForegroundWindow.argtypes = []
+            user32.GetForegroundWindow.restype = wintypes.HWND
+            user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+            user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+            user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+            user32.AttachThreadInput.restype = wintypes.BOOL
+            user32.IsIconic.argtypes = [wintypes.HWND]
+            user32.IsIconic.restype = wintypes.BOOL
+            user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+            user32.ShowWindow.restype = wintypes.BOOL
+            user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+            user32.SetForegroundWindow.restype = wintypes.BOOL
+            user32.BringWindowToTop.argtypes = [wintypes.HWND]
+            user32.BringWindowToTop.restype = wintypes.BOOL
+            kernel32.GetCurrentThreadId.argtypes = []
+            kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+
+            def _get_explorer_windows() -> list[tuple[int, str]]:
+                items: list[tuple[int, str]] = []
+                cls_buf = ctypes.create_unicode_buffer(64)
+                txt_buf = ctypes.create_unicode_buffer(512)
+
+                def _cb(hwnd: int, _lp: int) -> bool:
+                    if user32.IsWindowVisible(hwnd):
+                        user32.GetClassNameW(hwnd, cls_buf, 64)
+                        if cls_buf.value == "CabinetWClass":
+                            user32.GetWindowTextW(hwnd, txt_buf, 512)
+                            items.append((hwnd, txt_buf.value))
+                    return True
+
+                user32.EnumWindows(WNDENUMPROC(_cb), 0)
+                return items
+
+            before_hwnds = {h for h, _ in _get_explorer_windows()}
+            folder_name = target.parent.name.lower()
+
+            user32.AllowSetForegroundWindow(0xFFFFFFFF)
+
+            hr = ole32.CoInitialize(None)
+            com_initialized = hr >= 0
+            opened = False
+            try:
+                pidl = shell32.ILCreateFromPathW(str(target))
+                if pidl:
+                    try:
+                        res = shell32.SHOpenFolderAndSelectItems(pidl, 0, None, 0)
+                        opened = res >= 0
+                    finally:
+                        shell32.ILFree(pidl)
+            finally:
+                if com_initialized:
+                    ole32.CoUninitialize()
+
+            if not opened:
+                subprocess.Popen(["explorer", f"/select,{target}"])
+
+            # Match either a newly spawned Explorer window OR one whose active tab title matches the target folder
+            hwnd_target = None
+            deadline = time.monotonic() + 1.2
+            while time.monotonic() < deadline:
+                time.sleep(0.04)
+                current = _get_explorer_windows()
+                new_ones = [h for h, _ in current if h not in before_hwnds]
+                if new_ones:
+                    hwnd_target = new_ones[0]
+                    break
+                title_matches = [h for h, title in current if folder_name and folder_name in title.lower()]
+                if title_matches:
+                    hwnd_target = title_matches[0]
+                    break
+
+            if hwnd_target:
+                if user32.IsIconic(hwnd_target):
+                    user32.ShowWindow(hwnd_target, 9)  # SW_RESTORE
+
+                fg_hwnd = user32.GetForegroundWindow()
+                fg_tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
+                cur_tid = kernel32.GetCurrentThreadId()
+                attached = bool(fg_tid and fg_tid != cur_tid and user32.AttachThreadInput(cur_tid, fg_tid, True))
+                try:
+                    user32.BringWindowToTop(hwnd_target)
+                    user32.SetForegroundWindow(hwnd_target)
+                finally:
+                    if attached:
+                        user32.AttachThreadInput(cur_tid, fg_tid, False)
+            return
+        except Exception:
+            pass
+        subprocess.Popen(["explorer", f"/select,{target}"])
+
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", str(target)])
+
+    else:
+        if shutil.which("dbus-send"):
+            try:
+                startup_id = os.environ.get("DESKTOP_STARTUP_ID", "")
+                res = subprocess.run(
+                    [
+                        "dbus-send",
+                        "--session",
+                        "--print-reply",
+                        "--dest=org.freedesktop.FileManager1",
+                        "/org/freedesktop/FileManager1",
+                        "org.freedesktop.FileManager1.ShowItems",
+                        f"array:string:{target.as_uri()}",
+                        f"string:{startup_id}",
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=2,
+                )
+                if res.returncode == 0:
+                    return
+            except Exception:
+                pass
+
+        for fm in ("dolphin", "thunar", "nemo", "nautilus"):
+            if shutil.which(fm):
+                args = [fm, "--select", str(target)] if fm in ("dolphin", "nautilus") else [fm, str(target)]
+                subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+
+        subprocess.Popen(["xdg-open", str(target.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def create_app(settings: Settings, ssh: SSHSession) -> FastAPI:
@@ -143,6 +352,75 @@ def create_app(settings: Settings, ssh: SSHSession) -> FastAPI:
                 }
             ],
         }
+
+    # Mount BEFORE app.mount("/", StaticFiles(...))
+    download_dir = _get_download_root()
+    app.mount("/downloads", StaticFiles(directory=str(download_dir)), name="downloads")
+
+    @app.post("/api/downloads/check")
+    def check_downloaded_files(paths: list[str]):
+        download_root = _get_download_root()
+        status_map: dict[str, bool] = {}
+
+        for p in paths:
+            try:
+                target = _resolve_safe_download_path(p, download_root=download_root)
+                status_map[p] = target.is_file()
+            except HTTPException:
+                status_map[p] = False
+
+        return {"exists": status_map}
+
+
+    @app.post("/api/downloads/open")
+    def open_downloaded_file(req: OpenDownloadRequest):
+        target = _resolve_safe_download_path(req.rel_path)
+
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail=f"File not found: {target}")
+
+        try:
+            if req.reveal_in_folder:
+                _reveal_in_file_manager(target)
+            else:
+                if sys.platform == "win32":
+                    import ctypes
+                    from ctypes import wintypes
+
+                    shell32 = ctypes.WinDLL("shell32")
+                    shell32.ShellExecuteW.argtypes = [
+                        wintypes.HWND,
+                        wintypes.LPCWSTR,
+                        wintypes.LPCWSTR,
+                        wintypes.LPCWSTR,
+                        wintypes.LPCWSTR,
+                        ctypes.c_int,
+                    ]
+                    shell32.ShellExecuteW.restype = wintypes.HINSTANCE
+
+                    # SW_SHOWNORMAL (1) activates and displays the target application window
+                    res = shell32.ShellExecuteW(
+                        None,
+                        "open",
+                        str(target),
+                        None,
+                        str(target.parent),
+                        1,
+                    )
+                    if not res or res <= 32:
+                        os.startfile(str(target))
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", str(target)])
+                else:
+                    subprocess.Popen(
+                        ["xdg-open", str(target)],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to open file: {exc}")
+
+        return {"ok": True}
 
     # Mount chatbox/ UI at root "/" — MUST be placed AFTER API routes
     app.mount("/", StaticFiles(directory=get_resource_path("chatbox"), html=True), name="chatbox")

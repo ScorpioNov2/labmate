@@ -3,10 +3,14 @@ import asyncio
 import json
 import time
 import uuid
+import stat
+from pathlib import Path
+from urllib.parse import quote
 from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 
 from config import Settings
 from ssh import SSHSession
+from paths import get_data_dir
 from tools import TOOLS, ToolContext, execute_tool, registry
 
 MAX_STEPS = 100
@@ -77,6 +81,48 @@ def _truncate_output(output: str, max_chars: int = MAX_TOOL_OUTPUT_CHARS) -> str
         f"... [TRUNCATED {omitted} CHARS DUE TO LENGTH] ...\n\n"
         f"{output[-half:]}"
     )
+
+
+def _extract_downloaded_file_meta(tool_output: str) -> dict[str, Any] | None:
+    """Parse successful download_file output and build portable UI metadata."""
+    if not tool_output or tool_output.startswith("Error:"):
+        return None
+
+    marker = "\n  to:   "
+    idx = tool_output.find(marker)
+    if idx == -1:
+        return None
+
+    after_marker = tool_output[idx + len(marker) :]
+    lines = after_marker.splitlines()
+    if not lines:
+        return None
+
+    abs_path_str = lines[0].strip()
+    if not abs_path_str:
+        return None
+
+    try:
+        download_root = (Path(get_data_dir()) / "download").resolve()
+        target = Path(abs_path_str).resolve()
+        rel_posix = target.relative_to(download_root).as_posix()
+        if not rel_posix or rel_posix == ".":
+            return None
+        file_stat = target.stat()
+    except (ValueError, OSError):
+        return None
+
+    if not stat.S_ISREG(file_stat.st_mode):
+        return None
+
+    url_encoded = "/downloads/" + "/".join(quote(part, safe="") for part in rel_posix.split("/"))
+    return {
+        "name": target.name,
+        "rel_path": rel_posix,
+        "url": url_encoded,
+        "ext": target.suffix.lstrip(".").lower(),
+        "size": file_stat.st_size,
+    }
 
 
 async def _stream_llm_turn(
@@ -267,17 +313,25 @@ async def agent_stream(
                     tool_output = raw_output if isinstance(raw_output, str) else str(raw_output)
 
                 primary_arg = registry.get_primary_arg(fn_name)
+                downloaded_file = (
+                    _extract_downloaded_file_meta(tool_output)
+                    if fn_name == "download_file"
+                    else None
+                )
+
+                tool_result_delta: Dict[str, Any] = {
+                    "tool_call_id": tc["id"],
+                    "name": fn_name,
+                    "args": json.dumps(fn_args, ensure_ascii=False),
+                    "primary_arg": primary_arg,
+                    "output": tool_output,
+                }
+                if downloaded_file:
+                    tool_result_delta["downloaded_file"] = downloaded_file
+
                 yield format_sse_chunk(
                     model_name=model,
-                    extra_delta={
-                        "tool_result": {
-                            "tool_call_id": tc["id"],
-                            "name": fn_name,
-                            "args": json.dumps(fn_args, ensure_ascii=False),
-                            "primary_arg": primary_arg,
-                            "output": tool_output,
-                        }
-                    },
+                    extra_delta={"tool_result": tool_result_delta},
                 )
 
                 tool_msg: Dict[str, Any] = {
@@ -286,8 +340,13 @@ async def agent_stream(
                     "name": fn_name,
                     "content": _truncate_output(tool_output),
                 }
+                ui_meta: Dict[str, Any] = {}
                 if primary_arg:
-                    tool_msg["ui"] = {"primary_arg": primary_arg}
+                    ui_meta["primary_arg"] = primary_arg
+                if downloaded_file:
+                    ui_meta["downloaded_file"] = downloaded_file
+                if ui_meta:
+                    tool_msg["ui"] = ui_meta
                 conversation.append(tool_msg)
                 turn_messages.append(tool_msg)
 
