@@ -152,11 +152,11 @@
             --shadow:  #10160F;
             --brand:   #FF6A45;
             --blue:    #8FB0FF;
-            --sun:     #FFD35C;
+            --sun:     #8b6e25;
             --danger:  #FF5C6C;
             --ok:      #37D077;
-            --note:    #FFE08A;
-            --note-ink:#26201A;
+            --note:    #333827;
+            --note-ink:#EBE8D8;
             --code-bg: #151B15;
             --code-ink:#EDE9DC;
             --code-dim:#79806F;
@@ -450,7 +450,9 @@
             word-break:break-word;
         }
 
-        /* Người dùng — giấy note vàng dính băng keo */
+        /* ══════════════════════════════════════════
+        USER MESSAGE MARKDOWN STYLING (Chỉ list, bold, italic, code & KaTeX)
+        ══════════════════════════════════════════ */
         .message.user .msg-bubble{
             max-width:82%;
             background:var(--note);
@@ -460,7 +462,7 @@
             box-shadow:4px 4px 0 var(--shadow);
             padding:12px 16px;
             transform:rotate(-.5deg);
-            white-space:pre-wrap;
+            white-space: normal;
         }
         .message.user .msg-bubble::before{
             content:'';
@@ -470,6 +472,54 @@
             background:rgba(255,255,255,.55);
             border-left:1.5px dashed rgba(38,32,26,.28);
             border-right:1.5px dashed rgba(38,32,26,.28);
+        }
+        .message.user .md-rendered {
+            line-height: 1.55;
+            word-break: break-word;
+            color: var(--note-ink);
+        }
+        .message.user .md-rendered > :first-child { margin-top: 0; }
+        .message.user .md-rendered > :last-child { margin-bottom: 0; }
+        .message.user .md-rendered p { margin: 0.4em 0; }
+        .message.user .md-rendered ul,
+        .message.user .md-rendered ol { margin: 0.4em 0; padding-left: 1.35em; }
+        .message.user .md-rendered li { margin: 0.2em 0; }
+        .message.user .md-rendered :not(pre) > code {
+            background: color-mix(in srgb, var(--note-ink) 10%, transparent);
+            border: 1px solid color-mix(in srgb, var(--note-ink) 22%, transparent);
+            color: var(--note-ink);
+            font-family: var(--font-mono);
+            padding: 1px 5px;
+            border-radius: 5px;
+            font-size: 0.88em;
+        }
+        .message.user .ktx-inline,
+        .message.user .ktx-block { white-space: normal; }
+        .message.user .md-raw { white-space: pre-wrap; }
+        .message.user .md-rendered blockquote {
+            margin: 0.45em 0;
+            padding: 0.4em 0.85em;
+            border-left: 3.5px solid var(--brand);
+            background: color-mix(in srgb, var(--paper) 65%, transparent);
+            color: var(--note-ink);
+            border-radius: 0 6px 6px 0;
+        }
+        .message.user .md-rendered .code-wrap {
+            margin: 0.55em 0;
+            border: 1.5px solid var(--note-ink);
+            border-radius: 8px;
+            background: var(--code-bg);
+            box-shadow: 2px 2px 0 var(--note-ink);
+            overflow: hidden;
+            max-width: 100%;
+        }
+        .message.user .md-rendered .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 10px;
+            background: color-mix(in srgb, var(--code-ink) 6%, var(--code-bg));
+            border-bottom: 1px solid color-mix(in srgb, var(--code-ink) 14%, transparent);
         }
 
         /* AI — trang giấy lề đỏ */
@@ -1199,6 +1249,62 @@
             padding: 0;
         }
 
+        /* ══════════════════════════════════════════
+        DRAG & DROP OVERLAY MODAL
+        ══════════════════════════════════════════ */
+        .drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: var(--scrim);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            padding: 20px;
+        }
+        .drop-overlay.active {
+            display: flex;
+        }
+        .drop-overlay-box {
+            background: var(--paper);
+            color: var(--ink);
+            border: 2.5px dashed var(--brand);
+            border-radius: 16px;
+            padding: 32px 44px;
+            text-align: center;
+            box-shadow: 6px 6px 0 var(--shadow);
+            max-width: 420px;
+            width: 100%;
+            pointer-events: none;
+        }
+        .drop-overlay-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--brand);
+        }
+        .drop-overlay-icon svg {
+            width: 100%;
+            height: 100%;
+            stroke-width: 1.8;
+        }
+        .drop-overlay-title {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--ink);
+        }
+        .drop-overlay-sub {
+            font-size: 0.9rem;
+            color: var(--ink-soft);
+        }
+
         /* ═══ RESPONSIVE ═══ */
         @media (max-width: 700px){
             #sidebar{ position:fixed; top:0; left:0; height:100%; }
@@ -1535,6 +1641,16 @@ const T = {
         '... [Bản xem trước đã được rút gọn — bấm "Mở file" để xem đầy đủ]',
         '... [Truncated preview — click "Open file" to view full file]',
         '... [Предпросмотр сокращён — нажмите «Открыть файл» для просмотра целиком]'
+    ],
+    drop_title: [
+        'Thả tệp vào đây để đính kèm',
+        'Drop files here to attach',
+        'Перетащите файлы сюда, чтобы прикрепить'
+    ],
+    drop_sub: [
+        'Hỗ trợ hình ảnh, tài liệu văn bản, mã nguồn...',
+        'Supports images, documents, code files...',
+        'Поддерживаются изображения, документы, код...'
     ],
 };
 function t(k){ return (T[k] && T[k][langIdx]) || ''; }
@@ -2193,6 +2309,94 @@ function splitTags(raw){
     const after = raw.slice(closeIdx + tag.length + 3);
     const rest = splitTags(after);
     return { think: inner + rest.think, content: before + rest.content };
+}
+
+/* Lightweight user renderer: supports lists, blockquotes, bold, italic, code, and KaTeX */
+function renderUserMD(src) {
+    if (src == null || src === '') return '';
+    const protectedSrc = mdProtect(String(src));
+    const lines = protectedSrc.split('\n');
+
+    const formatInline = (rawLine) => {
+        const codeTokens = [];
+        const withPlaceholders = rawLine.replace(/(`+)(?!`)(?:(?!\1)[^\n])+\1/g, (m) => {
+            const ticks = m.match(/^`+/)[0].length;
+            const inner = m.slice(ticks, -ticks);
+            const idx = codeTokens.push(`<code>${escH(inner)}</code>`) - 1;
+            return `\uE200${idx}\uE201`;
+        });
+
+        const escaped = escH(withPlaceholders)
+            .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+
+        return escaped.replace(/\uE200(\d+)\uE201/g, (_, idx) => codeTokens[Number(idx)] || '');
+    };
+
+    let out = '', listTag = null, quoteBuf = [];
+    let inFence = false, fenceCh = '`', fenceLen = 3, lang = '', codeBuf = [];
+
+    const closeList = () => { if (listTag) { out += `</${listTag}>`; listTag = null; } };
+    const closeQuote = () => {
+        if (quoteBuf.length) {
+            out += `<blockquote>${quoteBuf.join('<br>')}</blockquote>`;
+            quoteBuf = [];
+        }
+    };
+    const closeBlocks = () => { closeList(); closeQuote(); };
+
+    for (const ln of lines) {
+        if (inFence) {
+            const closeRe = fenceCh === '`' ? /^[ ]{0,3}(`{3,})[ \t]*$/ : /^[ ]{0,3}(~{3,})[ \t]*$/;
+            const cm = ln.match(closeRe);
+            if (cm && cm[1].length >= fenceLen) {
+                out += codeCard(lang, codeBuf.join('\n'));
+                codeBuf = []; inFence = false; lang = '';
+            } else {
+                codeBuf.push(ln);
+            }
+            continue;
+        }
+
+        const fm = ln.match(/^[ ]{0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$/);
+        if (fm) {
+            closeBlocks();
+            inFence = true;
+            fenceCh = fm[1][0];
+            fenceLen = fm[1].length;
+            lang = fm[2].trim().split(/\s+/)[0] || '';
+            continue;
+        }
+
+        const bq = ln.match(/^\s*>\s?(.*)$/);
+        if (bq) {
+            closeList();
+            quoteBuf.push(formatInline(bq[1]));
+            continue;
+        }
+
+        const ul = ln.match(/^\s*[-*+]\s+(.+)$/);
+        const ol = ln.match(/^\s*\d+[.)]\s+(.+)$/);
+        if (ul) {
+            closeQuote();
+            if (listTag !== 'ul') { closeList(); out += '<ul>'; listTag = 'ul'; }
+            out += `<li>${formatInline(ul[1])}</li>`;
+        } else if (ol) {
+            closeQuote();
+            if (listTag !== 'ol') { closeList(); out += '<ol>'; listTag = 'ol'; }
+            out += `<li>${formatInline(ol[1])}</li>`;
+        } else if (ln.trim() === '') {
+            closeBlocks();
+        } else {
+            closeBlocks();
+            out += `<p>${formatInline(ln)}</p>`;
+        }
+    }
+
+    if (inFence) out += codeCard(lang, codeBuf.join('\n'));
+    else closeBlocks();
+
+    return hasPurify() ? DOMPurify.sanitize(out) : poorSanitize(out);
 }
 
 /* ══════════════════════════════════════════
@@ -3137,16 +3341,25 @@ function addUserMsg(text, atts){
     let attHtml = '';
     if (imgs.length) attHtml += `<div class="thumb-strip">${imgs.map(a => `<img src="${a.dataUrl}" alt="${escH(a.name)}">`).join('')}</div>`;
     if (docs.length) attHtml += `<div class="doc-chips">${docs.map(a => `<span class="doc-chip">${svgUse('ico-file')}<span class="dc-name">${escH(a.name)}</span></span>`).join('')}</div>`;
+    const rendered = text ? renderUserMD(text) : '';
+    const contentHtml = text ? `
+        <div class="md-rendered${rawMarkdown ? ' hide' : ''}">${rendered}</div>
+        <div class="md-raw${rawMarkdown ? ' show' : ''}">${escH(text)}</div>` : '';
     d.innerHTML = `
         <div class="msg-label">${svgUse('ico-user')}<span data-t="you">${escH(t('you'))}</span></div>
-        <div class="msg-bubble">${text ? escH(text) : ''}${attHtml}</div>
+        <div class="msg-bubble">${contentHtml}${attHtml}</div>
         <div class="msg-actions"><button type="button" class="act-btn">${svgUse('ico-copy')}<span data-t="copy_all">${escH(t('copy_all'))}</span></button></div>`;
     d.querySelector('.act-btn').addEventListener('click', ev => cpMsgBtn(ev.currentTarget, text || '', 'copy_all'));
     chatBox.appendChild(d);
+    if (text) {
+        hlSafeAll(d);
+        renderMathAll(d);
+    }
     updateRail();
     scrollBottom();
     return d;
 }
+
 function addAIMsg(content, thinking){
     rmEmpty();
     content = content || '';
@@ -3272,16 +3485,69 @@ fileInp.addEventListener('change', () => {
     Array.from(fileInp.files || []).forEach(addChip);
     fileInp.value = '';
 });
-/* kéo-thả & dán ảnh */
-['dragover','drop'].forEach(evt => window.addEventListener(evt, e => {
+
+/* Drag-and-drop files with blurred backdrop modal (i18n) & paste images */
+function ensureDropOverlay() {
+    let ov = document.getElementById('drop-overlay');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'drop-overlay';
+    ov.className = 'drop-overlay';
+    ov.innerHTML = `
+        <div class="drop-overlay-box">
+            <div class="drop-overlay-icon">${svgUse('ico-file')}</div>
+            <div class="drop-overlay-title" data-t="drop_title">${escH(t('drop_title'))}</div>
+            <div class="drop-overlay-sub" data-t="drop_sub">${escH(t('drop_sub'))}</div>
+        </div>`;
+    document.body.appendChild(ov);
+    return ov;
+}
+
+let _dragDepth = 0;
+const _hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+
+window.addEventListener('dragenter', e => {
+    if (!_hasFiles(e)) return;
     e.preventDefault();
-    if (evt === 'drop' && e.dataTransfer && e.dataTransfer.files.length){
+    _dragDepth++;
+    const ov = ensureDropOverlay();
+    ov.querySelector('[data-t="drop_title"]').textContent = t('drop_title');
+    ov.querySelector('[data-t="drop_sub"]').textContent = t('drop_sub');
+    ov.classList.add('active');
+});
+
+window.addEventListener('dragover', e => {
+    if (!_hasFiles(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+});
+
+window.addEventListener('dragleave', e => {
+    if (!_hasFiles(e)) return;
+    e.preventDefault();
+    _dragDepth = Math.max(0, _dragDepth - 1);
+    if (_dragDepth === 0) {
+        const ov = document.getElementById('drop-overlay');
+        if (ov) ov.classList.remove('active');
+    }
+});
+
+window.addEventListener('drop', e => {
+    e.preventDefault();
+    _dragDepth = 0;
+    const ov = document.getElementById('drop-overlay');
+    if (ov) ov.classList.remove('active');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
         Array.from(e.dataTransfer.files).forEach(addChip);
     }
-}));
+});
+
 inputEl.addEventListener('paste', e => {
     const files = e.clipboardData && e.clipboardData.files;
-    if (files && files.length){ e.preventDefault(); Array.from(files).forEach(addChip); }
+    if (files && files.length) {
+        e.preventDefault();
+        Array.from(files).forEach(addChip);
+    }
 });
 
 function buildUserMessage(text, atts){
@@ -3315,11 +3581,12 @@ inputEl.addEventListener('input', () => {
     inputEl.style.height = Math.min(inputEl.scrollHeight, 175) + 'px';
     refreshCharCount();
 });
-/* FIX: bản gốc không chặn Enter khi đang gõ IME (composition) */
+/* Enter inserts a newline; sending is triggered only by the Send button */
 inputEl.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){
-        e.preventDefault();
-        if (!streaming) send();
+    if (e.key === 'Enter' && !e.isComposing) {
+        requestAnimationFrame(() => {
+            if (typeof autoResize === 'function') autoResize();
+        });
     }
 });
 sendBtn.addEventListener('click', () => { if (!streaming) send(); });
