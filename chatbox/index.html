@@ -1111,6 +1111,94 @@
         .cfg-err.on{ display:flex; }
         .cfg-err svg{ width:15px; height:15px; flex-shrink:0; }
 
+        /* ═══ BADGE DOWNLOAD ═══ */
+        .dl-cards { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+        .dl-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 12px; border-radius: 10px;
+            border: 2px dashed var(--line);
+            background: var(--paper2);
+        }
+        .dl-card.missing {
+            opacity: 0.6;
+            border-color: var(--danger);
+        }
+        .dl-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .dl-badge {
+            flex-shrink: 0; font-size: 11px; font-weight: 700; text-transform: uppercase;
+            padding: 4px 7px; border-radius: 6px; background: var(--brand); color: #fff;
+            font-family: var(--font-mono);
+        }
+        .dl-badge.archive { background: var(--sun); color: var(--note-ink); }
+        .dl-badge.office  { background: var(--blue); color: #fff; }
+        .dl-badge.image   { background: var(--ok); color: #fff; }
+        .dl-badge.code    { background: var(--ink-soft); color: var(--paper); }
+        .dl-badge.media   { background: var(--brand); color: #fff; }
+        .dl-meta { min-width: 0; }
+        .dl-name { font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dl-sub { font-size: 11.5px; color: var(--ink-soft); }
+        .dl-sub .dl-missing-txt { color: var(--danger); font-weight: 600; }
+        .dl-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+        .dl-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .dl-btn {
+            padding: 5px 10px; font-size: 12px; border-radius: 7px; cursor: pointer;
+            border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+            font-family: var(--font-ui);
+        }
+        .dl-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+        .dl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* ═══ IN-APP PREVIEW MODAL ═══ */
+        .dl-preview-loading { color: var(--ink-soft); font-size: 13px; }
+        .dl-preview-error { color: var(--danger); font-size: 13px; }
+        .dl-modal-backdrop {
+            position: fixed; inset: 0; z-index: 9999;
+            background: var(--scrim); backdrop-filter: blur(2px);
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .dl-modal-backdrop.open { display: flex; }
+        .dl-modal {
+            width: min(920px, 95vw); height: min(84vh, 820px);
+            background: var(--paper); color: var(--ink);
+            border: 1.5px solid var(--line); border-radius: 14px;
+            box-shadow: 4px 4px 0 var(--shadow);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .dl-modal-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 12px 16px; border-bottom: 1px solid var(--line);
+            background: var(--paper2);
+        }
+        .dl-modal-title {
+            font-weight: 600; font-size: 14px; color: var(--ink);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .dl-modal-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .dl-modal-body {
+            flex: 1; min-height: 0; overflow: auto;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--paper); position: relative;
+        }
+        .dl-preview-frame { width: 100%; height: 100%; border: none; background: #fff; }
+        .dl-preview-img { max-width: 100%; max-height: 100%; object-fit: contain; padding: 12px; }
+        .dl-preview-media { max-width: 95%; max-height: 95%; outline: none; }
+        .dl-preview-code {
+            width: 100%; height: 100%; margin: 0; padding: 16px;
+            overflow: auto; font-size: 13px; line-height: 1.55;
+            font-family: var(--font-mono);
+            background: var(--paper);
+            color: var(--ink);
+            box-sizing: border-box; align-self: flex-start;
+        }
+        .dl-preview-code.is-code {
+            background: var(--code-bg);
+            color: var(--code-ink);
+        }
+        .dl-preview-code .hljs {
+            background: transparent;
+            padding: 0;
+        }
+
         /* ═══ RESPONSIVE ═══ */
         @media (max-width: 700px){
             #sidebar{ position:fixed; top:0; left:0; height:100%; }
@@ -1432,6 +1520,22 @@ const T = {
     cfg_ssh_off: ['SSH: CHƯA KẾT NỐI','SSH: DISCONNECTED','SSH: ОТКЛЮЧЁН'],
     cfg_need_ssh: ['Cần kết nối SSH trước — hãy nhập cấu hình trong Cài đặt','Connect SSH first — enter your settings','Сначала подключите SSH — заполните настройки'],
     cfg_ok     : ['Đã kết nối SSH','SSH connected','SSH подключён'],
+    dl_preview  : ['Xem trước','Preview','Предпросмотр'],
+    dl_play     : ['Phát','Play','Воспроизвести'],
+    dl_open     : ['Mở file','Open file','Открыть файл'],
+    dl_folder   : ['Thư mục','Folder','Папка'],
+    dl_opening_folder: ['Đang mở thư mục...','Opening folder...','Открытие папки...'],
+    dl_opening_file  : ['Đang mở tệp...','Opening file...','Открытие файла...'],
+    dl_loading_prev  : ['Đang tải bản xem trước...','Loading preview...','Загрузка предпросмотра...'],
+    dl_missing  : ['Đã xóa khỏi ổ đĩa','Removed from disk','Удалено с диска'],
+    dl_not_found: ['Tệp đã bị di chuyển hoặc xóa khỏi thư mục tải xuống', 'File has been moved or removed from the downloads folder', 'Файл был перемещён или удалён из папки загрузок'],
+    dl_open_err : ['Không thể mở file','Cannot open file','Не удалось открыть файл'],
+    dl_preview_err   : ['Không thể tải bản xem trước','Failed to load preview','Не удалось загрузить предпросмотр'],
+    dl_truncated: [
+        '... [Bản xem trước đã được rút gọn — bấm "Mở file" để xem đầy đủ]',
+        '... [Truncated preview — click "Open file" to view full file]',
+        '... [Предпросмотр сокращён — нажмите «Открыть файл» для просмотра целиком]'
+    ],
 };
 function t(k){ return (T[k] && T[k][langIdx]) || ''; }
 
@@ -2562,6 +2666,7 @@ function rebuildChat() {
         } else if (m.role === 'assistant') {
             let think = '', displayMd = '';
             const toolMap = {};
+            const turnFiles = [];
             while (i < history.length && (history[i].role === 'assistant' || history[i].role === 'tool')) {
                 const cur = history[i];
                 if (cur.role === 'assistant') {
@@ -2584,6 +2689,9 @@ function rebuildChat() {
                                 if (tr.ui && tr.ui.args) toolMap[tr.tool_call_id].args = tr.ui.args;
                                 if (tr.ui && tr.ui.primary_arg) toolMap[tr.tool_call_id].primaryArg = tr.ui.primary_arg;
                             }
+                            if (tr.ui && tr.ui.downloaded_file) {
+                                turnFiles.push(tr.ui.downloaded_file);
+                            }
                             j++;
                         }
                         cur.tool_calls.forEach(tc => {
@@ -2596,7 +2704,8 @@ function rebuildChat() {
                 }
                 i++;
             }
-            addAIMsg(displayMd, think);
+            const msgEl = addAIMsg(displayMd, think);
+            if (turnFiles.length) syncAndRenderSessionDownloads(msgEl, turnFiles);
         } else {
             i++;
         }
@@ -2733,6 +2842,287 @@ chatBox.addEventListener('click', e => {
     const hidden = body.classList.toggle('hidden');
     hdr.classList.toggle('open', !hidden);
 });
+
+/* ══════════════════════════════════════════
+    DOWNLOAD CARDS
+══════════════════════════════════════════ */
+const PREVIEWABLE_EXTS = new Set(['pdf', 'txt', 'md', 'csv', 'json', 'log', 'html']);
+const CODE_EXTS = new Set(['py', 'js', 'ts', 'sql', 'sh', 'yaml', 'yml', 'xml', 'css']);
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']);
+const MEDIA_PREVIEW_EXTS = new Set(['mp3', 'mp4', 'wav', 'ogg', 'webm', 'm4a']);
+const MEDIA_OTHER_EXTS = new Set(['mkv', 'avi', 'mov', 'flac', 'aac']);
+const ARCHIVE_EXTS = new Set(['zip', 'tar', 'gz', 'tgz', 'rar', '7z']);
+const OFFICE_EXTS = new Set(['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx']);
+
+let _dlActionBusy = false;
+let _previewAbortCtrl = null;
+const MAX_PREVIEW_BYTES = 512 * 1024; // 512 KB cap for inline text/code preview
+
+function classifyFileExt(ext) {
+    const e = String(ext || '').replace(/^\./, '').toLowerCase();
+    if (IMAGE_EXTS.has(e)) return 'image';
+    if (MEDIA_PREVIEW_EXTS.has(e)) return 'media-preview';
+    if (MEDIA_OTHER_EXTS.has(e)) return 'media';
+    if (ARCHIVE_EXTS.has(e)) return 'archive';
+    if (OFFICE_EXTS.has(e)) return 'office';
+    if (PREVIEWABLE_EXTS.has(e) || CODE_EXTS.has(e)) return 'preview';
+    return 'file';
+}
+
+function fmtBytes(bytes) {
+    const n = Number(bytes || 0);
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function getBackendOrigin() {
+    if (window.location.protocol.startsWith('http')) return '';
+    return String(API_URL || '').replace(/\/v1\/chat\/completions\/?$/i, '');
+}
+
+function buildSafeDownloadUrl(relPath) {
+    const encoded = String(relPath || '')
+        .replace(/\\/g, '/')
+        .split('/')
+        .filter(Boolean)
+        .map(encodeURIComponent)
+        .join('/');
+    return `${getBackendOrigin()}/downloads/${encoded}`;
+}
+
+async function openDownloadedFile(relPath, revealInFolder = false) {
+    if (_dlActionBusy) return;
+    _dlActionBusy = true;
+    setTimeout(() => { _dlActionBusy = false; }, 1200);
+
+    showToast(t(revealInFolder ? 'dl_opening_folder' : 'dl_opening_file'));
+
+    try {
+        const res = await fetch(`${getBackendOrigin()}/api/downloads/open`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rel_path: relPath, reveal_in_folder: revealInFolder })
+        });
+        if (!res.ok) {
+            let msg = t('dl_not_found');
+            try {
+                const err = await res.json();
+                if (err?.detail) msg = err.detail;
+            } catch (_) {}
+            showToast(msg, true);
+        }
+    } catch (e) {
+        showToast(t('dl_open_err') + ': ' + (e.message || e), true);
+    }
+}
+
+function ensurePreviewModal() {
+    let backdrop = document.getElementById('dl-preview-backdrop');
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'dl-preview-backdrop';
+    backdrop.className = 'dl-modal-backdrop';
+    backdrop.innerHTML = `
+        <div class="dl-modal" role="dialog" aria-modal="true">
+            <div class="dl-modal-head">
+                <div class="dl-modal-title" id="dl-modal-title"></div>
+                <div class="dl-modal-tools">
+                    <button type="button" class="dl-btn" id="dl-modal-folder" data-t="dl_folder">${escH(t('dl_folder'))}</button>
+                    <button type="button" class="dl-btn" id="dl-modal-ext" data-t="dl_open">${escH(t('dl_open'))}</button>
+                    <button type="button" class="dl-btn" id="dl-modal-close">✕</button>
+                </div>
+            </div>
+            <div class="dl-modal-body" id="dl-modal-body"></div>
+        </div>`;
+    document.body.appendChild(backdrop);
+
+    const closeModal = () => {
+        if (_previewAbortCtrl) {
+            _previewAbortCtrl.abort();
+            _previewAbortCtrl = null;
+        }
+        backdrop.classList.remove('open');
+        const body = document.getElementById('dl-modal-body');
+        if (body) body.innerHTML = ''; // Stop media playback on close
+    };
+
+    let pointerDownOnBackdrop = false;
+    backdrop.addEventListener('pointerdown', e => {
+        pointerDownOnBackdrop = (e.target === backdrop);
+    });
+    backdrop.addEventListener('click', e => {
+        if (pointerDownOnBackdrop && e.target === backdrop) closeModal();
+        pointerDownOnBackdrop = false;
+    });
+    document.getElementById('dl-modal-close').addEventListener('click', closeModal);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && backdrop.classList.contains('open')) closeModal();
+    });
+
+    return backdrop;
+}
+
+async function previewDownloadedFile(file) {
+    if (_previewAbortCtrl) _previewAbortCtrl.abort();
+    _previewAbortCtrl = new AbortController();
+    const { signal } = _previewAbortCtrl;
+
+    const backdrop = ensurePreviewModal();
+    const titleEl = document.getElementById('dl-modal-title');
+    const bodyEl = document.getElementById('dl-modal-body');
+    const folderBtn = document.getElementById('dl-modal-folder');
+    const extBtn = document.getElementById('dl-modal-ext');
+
+    titleEl.textContent = `${file.name} (${fmtBytes(file.size)})`;
+    folderBtn.textContent = t('dl_folder');
+    extBtn.textContent = t('dl_open');
+    folderBtn.onclick = () => openDownloadedFile(file.rel_path, true);
+    extBtn.onclick = () => openDownloadedFile(file.rel_path, false);
+
+    const safeUrl = buildSafeDownloadUrl(file.rel_path);
+    const kind = classifyFileExt(file.ext);
+    const ext = String(file.ext || '').replace(/^\./, '').toLowerCase();
+
+    // Loading state
+    bodyEl.innerHTML = `<div class="dl-preview-loading">${escH(t('dl_loading_prev'))}</div>`;
+    backdrop.classList.add('open');
+
+    if (kind === 'image') {
+        bodyEl.innerHTML = `<img class="dl-preview-img" src="${escH(safeUrl)}" alt="${escH(file.name)}" />`;
+        return;
+    }
+
+    if (kind === 'media-preview') {
+        const isAudio = ['mp3', 'wav', 'ogg', 'm4a'].includes(ext);
+        bodyEl.innerHTML = isAudio
+            ? `<audio class="dl-preview-media" src="${escH(safeUrl)}" controls autoplay></audio>`
+            : `<video class="dl-preview-media" src="${escH(safeUrl)}" controls autoplay></video>`;
+        return;
+    }
+
+    if (ext === 'pdf' || ext === 'html') {
+        const sandboxAttr = ext === 'html' ? ' sandbox=""' : '';
+        bodyEl.innerHTML = `<iframe class="dl-preview-frame"${sandboxAttr} src="${escH(safeUrl)}" title="${escH(file.name)}"></iframe>`;
+        return;
+    }
+
+    // Text / Code / JSON / Log / CSV / Markdown (capped to avoid UI freeze on huge files)
+    try {
+        const isLarge = Number(file.size || 0) > MAX_PREVIEW_BYTES;
+        const res = await fetch(safeUrl, {
+            signal,
+            headers: isLarge ? { Range: `bytes=0-${MAX_PREVIEW_BYTES - 1}` } : {}
+        });
+        if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
+
+        let text = await res.text();
+        if (signal.aborted) return;
+
+        // Truncated text notice
+        if (text.length > MAX_PREVIEW_BYTES || isLarge) {
+            text = text.slice(0, MAX_PREVIEW_BYTES) + '\n\n' + t('dl_truncated');
+        }
+
+        const pre = document.createElement('pre');
+        pre.className = 'dl-preview-code';
+        const code = document.createElement('code');
+        if (ext && ext !== 'txt' && ext !== 'log') code.className = `language-${ext}`;
+        code.textContent = text;
+        pre.appendChild(code);
+
+        bodyEl.innerHTML = '';
+        bodyEl.appendChild(pre);
+
+        // Skip syntax highlighting on large text blocks (>100KB) to keep UI responsive
+        // Skip .txt; allow highlighting for code files (with className) and .log files
+        if ((code.className || ext === 'log') && text.length <= 100 * 1024 && window.hljs && typeof window.hljs.highlightElement === 'function') {
+            pre.classList.add('is-code');
+            window.hljs.highlightElement(code);
+        }
+    } catch (e) {
+        if (e?.name === 'AbortError') return;
+        // Error state
+        bodyEl.innerHTML = `<div class="dl-preview-error">${escH(t('dl_preview_err'))}: ${escH(e.message || e)}</div>`;
+    }
+}
+
+function renderDownloadCards(containerEl, files, existsMap = null) {
+    if (!containerEl || !Array.isArray(files) || !files.length) return;
+    let wrap = containerEl.querySelector('.dl-cards');
+    if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.className = 'dl-cards';
+        const bubble = containerEl.querySelector('.msg-bubble');
+        if (!bubble) return;
+        bubble.appendChild(wrap);
+    }
+    wrap.innerHTML = '';
+
+    files.forEach(file => {
+        if (!file || !file.rel_path) return;
+        const kind = classifyFileExt(file.ext);
+        const isMissing = existsMap && existsMap[file.rel_path] === false;
+        const safeUrl = buildSafeDownloadUrl(file.rel_path);
+
+        const card = document.createElement('div');
+        card.className = 'dl-card' + (isMissing ? ' missing' : '');
+
+        const canPreview = kind === 'image' || kind === 'preview' || kind === 'media-preview';
+        let primaryKey = 'dl_open';
+        if (kind === 'media-preview') primaryKey = 'dl_play';
+        else if (canPreview) primaryKey = 'dl_preview';
+
+        const badgeClass = kind.startsWith('media') ? 'media' : (kind === 'preview' ? '' : kind);
+        const thumbHtml = (kind === 'image' && !isMissing)
+            ? `<img class="dl-thumb" src="${escH(safeUrl)}" alt="${escH(file.name)}" loading="lazy" />`
+            : `<span class="dl-badge ${badgeClass}">${escH(file.ext || 'FILE')}</span>`;
+
+        card.innerHTML = `
+            <div class="dl-info">
+                ${thumbHtml}
+                <div class="dl-meta">
+                    <div class="dl-name" title="${escH(file.rel_path)}">${escH(file.name)}</div>
+                    <div class="dl-sub">${escH(fmtBytes(file.size))} · ${isMissing ? `<span class="dl-missing-txt" data-t="dl_missing">${escH(t('dl_missing'))}</span>` : escH(file.rel_path)}</div>
+                </div>
+            </div>
+            <div class="dl-actions">
+                <button type="button" class="dl-btn btn-open" data-t="${primaryKey}" ${isMissing ? 'disabled' : ''}>${escH(t(primaryKey))}</button>
+                <button type="button" class="dl-btn btn-folder" data-t="dl_folder" ${isMissing ? 'disabled' : ''}>${escH(t('dl_folder'))}</button>
+            </div>`;
+
+        card.querySelector('.btn-open').addEventListener('click', () => {
+            if (canPreview) previewDownloadedFile(file);
+            else openDownloadedFile(file.rel_path, false);
+        });
+        card.querySelector('.btn-folder').addEventListener('click', () => {
+            openDownloadedFile(file.rel_path, true);
+        });
+
+        wrap.appendChild(card);
+    });
+}
+
+async function syncAndRenderSessionDownloads(msgEl, files) {
+    if (!files || !files.length) return;
+    renderDownloadCards(msgEl, files, null);
+    const uniquePaths = [...new Set(files.map(f => f?.rel_path).filter(Boolean))];
+    if (!uniquePaths.length) return;
+
+    try {
+        const res = await fetch(`${getBackendOrigin()}/api/downloads/check`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(uniquePaths)
+        });
+        if (res.ok) {
+            const data = await res.json();
+            renderDownloadCards(msgEl, files, data.exists || {});
+        }
+    } catch (_) {}
+}
 
 /* ══════════════════════════════════════════
    TIN NHẮN
@@ -3002,8 +3392,9 @@ async function send(){
     abort = new AbortController();
     userScrolling = false;
 
-    let raw = '', reasonThink = '';
+    let raw = '', plainRaw = '', reasonThink = '';
     let turnMessages = null;
+    const downloadedFiles = [];
     let streamError = null, stopped = false;
     let paintTimer = null, lastPaint = 0;
 
@@ -3079,6 +3470,10 @@ async function send(){
         if (delta.tool_result){
             const tr = delta.tool_result;
             raw += formatToolDetailsMd(tr.name, tr.args, tr.output, tr.primary_arg || '');
+            if (tr.downloaded_file) {
+                downloadedFiles.push(tr.downloaded_file);
+                renderDownloadCards(aiDiv, downloadedFiles);
+            }
             schedRender();
         }
         if (Array.isArray(delta.turn_messages)){
