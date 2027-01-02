@@ -2,7 +2,7 @@ name: Deploy LabMate to GitHub Pages
 
 on:
   push:
-    branches: ["web-pages"]
+    branches: ["main"]
     paths:
       - "landing-page/**"
       - "chatbox/**"
