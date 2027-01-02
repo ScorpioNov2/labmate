@@ -1,0 +1,14 @@
+{
+  "inputs": ["docs/src"],
+  "out": "docs",
+  "index": true,
+  "ignore": ["node_modules", "dist", "ssg-engine", "examples"],
+  "siteName": "LabMate",
+  "repoUrl": "https://github.com/ScorpioNov2/labmate/",
+  "homeHref": "../index.html",
+  "siteUrl": "https://scorpionov2.github.io/labmate/",
+  "lang": "vi",
+  "assets": ["docs/public"],
+  "sitemap": true,
+  "copyAssets": true
+}

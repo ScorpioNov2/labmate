@@ -1,0 +1,21 @@
+{
+  "name": "labmate-docs-ssg",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "LabMate Docs SSG — CommonMark static site generator with Paperbot UI, workflow/CI ready",
+  "main": "index.js",
+  "bin": {
+    "labmate-ssg": "./index.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "scripts": {
+    "build": "node index.js",
+    "docs:watch": "node index.js --watch"
+  },
+  "dependencies": {
+    "highlight.js": "^11.10.0",
+    "markdown-it": "^14.1.0"
+  }
+}
