@@ -4013,26 +4013,14 @@ document.getElementById('cfg-eye').addEventListener('click', () => {
    INIT
 ══════════════════════════════════════════ */
 (function init(){
-    /* di chuyển dữ liệu từ key của bản Neon AI cũ */
-    try {
-        if (!sessions.length && !localStorage.getItem(STORE_KEY)){
-            const old = JSON.parse(localStorage.getItem('neonai_chats') || '[]');
-            if (Array.isArray(old) && old.length){
-                sessions = old.filter(s => s && Array.isArray(s.history));
-                persist();
-            }
-        }
-    } catch(e){}
-
     sessionId = newId();
-    /* mobile: thu gọn; desktop: mở lại đúng lựa chọn đã lưu */
     if (window.innerWidth < 700) sidebar.classList.add('collapsed');
     else sidebar.classList.toggle('collapsed', localStorage.getItem(SB_KEY) === '0');
     applyLang();
     renderChatList();
-    loadConfig(true);   /* đồng bộ cấu hình + badge SSH; chưa kết nối thì tự mở Cài đặt */
+    loadConfig(true);
 
-    /* FIX: bản gốc chỉ lưu khi có tin nhắn AI — F5 mất cả đoạn chat hiện tại */
+    // Persist active session on unload or tab hide
     window.addEventListener('beforeunload', () => saveSession());
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') saveSession();
