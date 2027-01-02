@@ -9,7 +9,7 @@
 > *"Paperbot's secret: **give me a model smart enough, or I might bluff!**"*  
 > Jot your task down in plain language — LabMate runs shell commands, transfers files, inspects databases, and automates deployments on your remote server. Run 100% locally via `llama.cpp`, or unleash the new **`proxy/`** module to summon giant cloud brains when your laptop's GPU waves the white flag.
 
-[Overview](#overview--objectives) · [Architecture](#architecture) · [Features](#key-features) · [Built-in Tools](#built-in-tools) · [Quick Start](#quick-start)
+[Overview](#overview--objectives) · [Architecture](#architecture) · [Features](#key-features) · [Built-in Tools](#built-in-tools) · [Quick Start](#quick-start) · [Live Site](https://scorpionov2.github.io/labmate/) · [Web Docs](https://scorpionov2.github.io/labmate/docs/)
 
 [![Python](https://img.shields.io/badge/Python-3.11+-E25B3A?style=flat&logo=python&logoColor=white)](https://python.org)
 [![Node.js](https://img.shields.io/badge/Node.js-18.17+-1A1A1A?style=flat&logo=nodedotjs&logoColor=FBF7EE)](https://nodejs.org)
@@ -87,9 +87,13 @@ labmate/
 │   ├── index.html
 │   ├── favicon.ico
 │   └── favicon.svg
-├── docs/                   # Build & usage guides
 ├── llm/                    # Local LLM inference server launcher (llama.cpp)
 │   └── run_llm.bat
+├── docs/                   # Documentation Markdown sources & static site generator
+│   ├── src/                # Markdown source files (USAGE.md, BUILD.md)
+│   └── ssg-engine/         # Node.js static-site generator (Paperbot Docs UI)
+├── landing-page/           # Interactive project landing page & simulated demo
+│   └── index.html
 ├── proxy/                  # Standalone Node.js OpenAI-compatible gateway & CONNECT tunnel
 │   ├── index.js            # Public module entrypoint
 │   ├── server.js           # Standalone HTTP server & graceful shutdown
@@ -217,9 +221,10 @@ Click the **Settings** (gear) icon in the top bar (or use the modal that opens a
 
 ## Documentation
 
+- **[Online Documentation Portal (Paperbot Docs)](https://scorpionov2.github.io/labmate/index.html)** — Interactive web documentation with ruled-notebook index and `Ctrl + K` search.
 - **[Proxy Gateway & Tunnel Guide (`proxy/README.md`)](proxy/README.md)** — Architecture, `.env` variables, multi-provider routing, and outbound proxy tunnel setup.
-- **[User Guide (`docs/USAGE.md`)](docs/USAGE.md)** — Detailed walkthrough of the UI, Settings configuration, and portable `data/` directory.
-- **[Build Guide (`docs/BUILD.md`)](docs/BUILD.md)** — Instructions for packaging LabMate into Portable and Installer releases for Windows, macOS, and Linux.
+- **[User Guide (`docs/src/USAGE.md`)](docs/src/USAGE.md)** — Detailed walkthrough of the UI, Settings configuration, and portable `data/` directory.
+- **[Build Guide (`docs/src/BUILD.md`)](docs/src/BUILD.md)** — Instructions for packaging LabMate into Portable and Installer releases for Windows, macOS, and Linux.
 
 ---
 
