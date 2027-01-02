@@ -7,49 +7,116 @@ export function escapeHtml(str) {
 }
 
 export function renderBookIndex({ siteName = 'LabMate', chapters = [] }) {
+  const folderSvg = '<svg class="ico nb-dir-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-1.6 7.4A2 2 0 0 1 17.45 19H5a2 2 0 0 1-2-2z"/></svg>';
   const toRoman = (n) => {
-    const map = [[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+    const map = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
     let res = '';
     for (const [val, sym] of map) { while (n >= val) { res += sym; n -= val; } }
     return res || String(n);
   };
+  const toAlpha = (n) => {
+    let res = '';
+    while (n > 0) { n--; res = String.fromCharCode(65 + (n % 26)) + res; n = Math.floor(n / 26); }
+    return res;
+  };
+  const formatMarker = (depth, idx) => {
+    if (depth === 0) return `${toRoman(idx)}.`;
+    if (depth === 1) return `${toAlpha(idx)}.`;
+    if (depth === 2) return `${idx}.`;
+    return `${toAlpha(idx).toLowerCase()})`;
+  };
   const cleanTitle = (t) => String(t).replace(/`([^`]+)`/g, '$1').replace(/^\d+\.\s+/, '').trim();
 
-  const chaptersHtml = chapters.map((ch, idx) => {
-    const roman = toRoman(idx + 1);
-    const items = ch.sections || [];
-    let letterIdx = 0;
-    let numIdx = 0;
-    let treeHtml = '';
+  const root = { files: [], dirs: new Map() };
+  for (const ch of chapters) {
+    const parts = ch.dir ? ch.dir.split('/').filter(Boolean) : [];
+    let node = root;
+    for (const part of parts) {
+      if (!node.dirs.has(part)) node.dirs.set(part, { files: [], dirs: new Map() });
+      node = node.dirs.get(part);
+    }
+    node.files.push(ch);
+  }
 
-    for (const s of items) {
+  function renderSectionsTree(sections, baseDepth) {
+    if (!sections || sections.length === 0) return '';
+    let lv2Count = 0;
+    let lv3Count = 0;
+    let html = '<ol class="nb-tree">';
+    for (const s of sections) {
       const label = cleanTitle(s.text);
       if (s.level === 2) {
-        if (numIdx > 0) { treeHtml += '</ol>'; numIdx = 0; }
-        const letter = String.fromCharCode(65 + (letterIdx++ % 26));
-        treeHtml += `<li class="nb-lv2"><span class="nb-mark">${letter}.</span> <a href="${escapeHtml(s.href)}">${escapeHtml(label)}</a>`;
+        if (lv3Count > 0) { html += '</ol>'; lv3Count = 0; }
+        if (lv2Count > 0) html += '</li>';
+        lv2Count++;
+        const mark = formatMarker(baseDepth, lv2Count);
+        html += `<li class="nb-lv2"><span class="nb-mark">${mark}</span> <a href="${escapeHtml(s.href)}">${escapeHtml(label)}</a>`;
       } else if (s.level === 3) {
-        if (numIdx === 0) treeHtml += '<ol class="nb-sub">';
-        numIdx++;
-        treeHtml += `<li class="nb-lv3"><span class="nb-mark">${numIdx}.</span> <a href="${escapeHtml(s.href)}">${escapeHtml(label)}</a></li>`;
+        if (lv3Count === 0) html += '<ol class="nb-sub">';
+        lv3Count++;
+        const mark = formatMarker(baseDepth + 1, lv3Count);
+        html += `<li class="nb-lv3"><span class="nb-mark">${mark}</span> <a href="${escapeHtml(s.href)}">${escapeHtml(label)}</a></li>`;
       }
     }
-    if (numIdx > 0) treeHtml += '</ol>';
-    if (letterIdx > 0) treeHtml += '</li>';
+    if (lv3Count > 0) html += '</ol>';
+    if (lv2Count > 0) html += '</li>';
+    html += '</ol>';
+    return html;
+  }
 
-    return `<section class="nb-sec" id="${escapeHtml(ch.id)}">
-      ${ch.summary ? `<aside class="nb-margin">- ${escapeHtml(ch.summary)}</aside>` : ''}
-      <div class="nb-main">
-        <h2 class="nb-h1"><span class="nb-roman">${roman}.</span> <a href="${escapeHtml(ch.href)}">${escapeHtml(cleanTitle(ch.title))}</a></h2>
-        ${treeHtml ? `<ol class="nb-tree">${treeHtml}</ol>` : ''}
-      </div>
-    </section>`;
-  }).join('\n');
+  function renderNode(node, depth) {
+    let counter = 0;
+    const blocks = [];
+
+    // 1. Render các file ở cấp hiện tại
+    for (const ch of node.files) {
+      counter++;
+      const mark = formatMarker(depth, counter);
+      const secHtml = renderSectionsTree(ch.sections, depth + 1);
+      if (depth === 0) {
+        blocks.push(`<section class="nb-sec" id="${escapeHtml(ch.id)}">
+          ${ch.summary ? `<aside class="nb-margin">- ${escapeHtml(ch.summary)}</aside>` : ''}
+          <div class="nb-main">
+            <h2 class="nb-h1"><span class="nb-roman">${mark}</span> <a href="${escapeHtml(ch.href)}">${escapeHtml(cleanTitle(ch.title))}</a></h2>
+            ${secHtml}
+          </div>
+        </section>`);
+      } else {
+        blocks.push(`<li class="nb-lv2" id="${escapeHtml(ch.id)}">
+          <span class="nb-mark">${mark}</span> <a href="${escapeHtml(ch.href)}"><strong>${escapeHtml(cleanTitle(ch.title))}</strong></a>
+          ${secHtml}
+        </li>`);
+      }
+    }
+
+    for (const [dirName, childNode] of node.dirs.entries()) {
+      counter++;
+      const mark = formatMarker(depth, counter);
+      const inner = renderNode(childNode, depth + 1);
+      if (depth === 0) {
+        blocks.push(`<section class="nb-sec">
+          <div class="nb-main">
+            <h2 class="nb-h1"><span class="nb-roman">${mark}</span> ${folderSvg} ${escapeHtml(dirName)}/</h2>
+            <ol class="nb-tree">${inner}</ol>
+          </div>
+        </section>`);
+      } else {
+        blocks.push(`<li class="nb-lv2">
+          <span class="nb-mark">${mark}</span> ${folderSvg} <strong>${escapeHtml(dirName)}/</strong>
+          <ol class="nb-sub">${inner}</ol>
+        </li>`);
+      }
+    }
+
+    return blocks.join('\n');
+  }
+
+  const bodyHtml = renderNode(root, 0);
 
   return `<div class="nb-sheet">
     <h1 class="nb-title">${escapeHtml(siteName)} — <span data-i18n="index_title">Mục lục tài liệu</span></h1>
     <p class="nb-intro" data-i18n="index_intro">Sổ tay hướng dẫn đầy đủ — chọn một chương bên dưới hoặc nhảy thẳng tới đề mục bạn cần tra cứu.</p>
-    ${chaptersHtml}
+    ${bodyHtml}
   </div>`;
 }
 
@@ -67,14 +134,47 @@ export function renderDocPage({
   lang = 'vi'
 }) {
   const metaDescription = description || `${siteName} Documentation`;
-  const navLinksHtml = navItems.map(item => {
+  const renderNavItem = (item) => {
     const active = item.slug === currentSlug ? ' active' : '';
     const i18nAttr = item.i18nKey ? ` data-i18n="${escapeHtml(item.i18nKey)}"` : '';
     return `<a class="doc-nav-item${active}" href="${escapeHtml(item.href)}">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       <span class="dni-txt"${i18nAttr}>${escapeHtml(item.title)}</span>
     </a>`;
-  }).join('\n');
+  };
+
+  function buildNavTree(items) {
+    const root = { files: [], dirs: new Map() };
+    for (const item of items) {
+      const parts = item.dir ? item.dir.split('/').filter(Boolean) : [];
+      let node = root;
+      for (const part of parts) {
+        if (!node.dirs.has(part)) node.dirs.set(part, { files: [], dirs: new Map() });
+        node = node.dirs.get(part);
+      }
+      node.files.push(item);
+    }
+    const containsActive = (node) =>
+      node.files.some(f => f.slug === currentSlug) ||
+      [...node.dirs.values()].some(containsActive);
+
+    const renderNode = (node) => [
+      ...node.files.map(renderNavItem),
+      ...[...node.dirs.entries()].map(([name, child]) =>
+        `<details class="doc-nav-group"${containsActive(child) ? ' open' : ''}>
+          <summary class="doc-nav-folder">
+            <svg class="ico ico-folder-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <svg class="ico ico-folder-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-1.6 7.4A2 2 0 0 1 17.45 19H5a2 2 0 0 1-2-2z"/></svg>
+            <span class="dni-txt">${escapeHtml(name)}</span>
+          </summary>
+          <div class="doc-nav-children">${renderNode(child).join('\n')}</div>
+        </details>`
+      )
+    ];
+    return renderNode(root).join('\n');
+  }
+
+  const navLinksHtml = buildNavTree(navItems);
 
   const tocHtml = tocItems.length > 0
     ? `<aside class="doc-toc" aria-label="On this page">
@@ -291,6 +391,57 @@ svg.ico{ width:1em; height:1em; vertical-align:middle; overflow:visible; flex-sh
     transform:rotate(-1.1deg);
 }
 .side-sticker svg{ width:14px; height:14px; color:var(--brand); }
+
+.doc-nav-group{ margin-top:2px; min-width:0; }
+.doc-nav-folder{
+    display:flex; align-items:center; gap:7px;
+    padding:7px 9px; border-radius:9px;
+    font-family:var(--font-mono); font-size:12px; font-weight:700;
+    color:var(--ink); cursor:pointer; list-style:none; user-select:none;
+    transition:background .15s;
+}
+.doc-nav-folder::-webkit-details-marker{ display:none; }
+.doc-nav-folder:hover{ background:rgba(38,32,26,.06); }
+body.dark .doc-nav-folder:hover{ background:rgba(255,255,255,.06); }
+.doc-nav-folder svg{ width:14px; height:14px; color:var(--brand); flex-shrink:0; }
+.doc-nav-folder .ico-folder-open{ display:none; }
+.doc-nav-group[open] > .doc-nav-folder .ico-folder-closed{ display:none; }
+.doc-nav-group[open] > .doc-nav-folder .ico-folder-open{ display:inline-block; }
+.doc-nav-folder .dni-txt{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.doc-nav-folder::after{
+    content:''; margin-left:auto; flex-shrink:0; width:6px; height:6px;
+    border-right:2px solid var(--ink-soft); border-bottom:2px solid var(--ink-soft);
+    transform:rotate(-45deg); transition:transform .18s;
+}
+.doc-nav-group[open] > .doc-nav-folder::after{ transform:rotate(45deg); }
+
+.doc-nav-children{
+    display:flex; flex-direction:column; gap:5px;
+    margin:4px 0 4px 9px; padding-left:9px;
+    border-left:2px dashed rgba(38,32,26,.25);
+}
+body.dark .doc-nav-children{ border-left-color:rgba(239,234,217,.22); }
+.doc-nav-children .doc-nav-children{ margin-left:6px; padding-left:7px; }
+
+.nb-dir-ico{ color:var(--brand); vertical-align:-.12em; margin-right:3px; }
+
+#sidebar-resizer{
+    width:7px; margin:0 -4px 0 -3px;
+    cursor:col-resize; z-index:85; flex-shrink:0;
+    position:relative; touch-action:none;
+}
+#sidebar-resizer::after{
+    content:''; position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:3px; height:36px; border-radius:3px;
+    background:var(--brand); opacity:0;
+    transition:opacity .15s;
+}
+#sidebar-resizer:hover::after,
+#sidebar-resizer.dragging::after{ opacity:.85; }
+body.resizing-sidebar{ cursor:col-resize !important; user-select:none !important; }
+body.resizing-sidebar *{ transition:none !important; }
+@media (max-width:860px){ #sidebar-resizer{ display:none; } }
 
 .doc-nav-list{ display:flex; flex-direction:column; gap:7px; }
 .doc-nav-item{
@@ -662,6 +813,7 @@ html[lang='ru']{ --font-hand: 'Comic Sans MS', 'Comic Neue', cursive; } html[lan
             Mẹo: Nhấn <b>Ctrl + K</b> bất cứ lúc nào để tìm nhanh lệnh hoặc hướng dẫn nhé!
         </div>
     </aside>
+    <div id="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
 
     <div class="doc-main-wrap" id="doodle-stage">
         <main class="doc-paper">
@@ -903,6 +1055,55 @@ html[lang='ru']{ --font-hand: 'Comic Sans MS', 'Comic Neue', cursive; } html[lan
         if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); openSearch(); }
         if(e.key === 'Escape') closeSearch();
     });
+
+    /* Sidebar (Throttle + requestAnimationFrame, 200px - 460px) */
+    var resizer = document.getElementById('sidebar-resizer');
+    var MIN_W = 200, MAX_W = 460;
+    function applySidebarWidth(px){
+        var w = Math.max(MIN_W, Math.min(MAX_W, Math.round(px)));
+        if(sidebar){
+            sidebar.style.width = w + 'px';
+            sidebar.style.minWidth = w + 'px';
+        }
+        return w;
+    }
+    try{
+        var savedW = Number(localStorage.getItem('lm-docs-sidebar-w'));
+        if(savedW >= MIN_W && savedW <= MAX_W) applySidebarWidth(savedW);
+    }catch(e){}
+
+    if(resizer && sidebar){
+        var isDragging = false, rafId = 0, pendingX = 0;
+        function flushResize(){
+            rafId = 0;
+            if(isDragging) applySidebarWidth(pendingX);
+        }
+        resizer.addEventListener('pointerdown', function(e){
+            if(window.innerWidth <= 860) return;
+            e.preventDefault();
+            isDragging = true;
+            pendingX = e.clientX;
+            resizer.classList.add('dragging');
+            document.body.classList.add('resizing-sidebar');
+            resizer.setPointerCapture(e.pointerId);
+        });
+        resizer.addEventListener('pointermove', function(e){
+            if(!isDragging) return;
+            pendingX = e.clientX;
+            if(!rafId) rafId = requestAnimationFrame(flushResize);
+        });
+        function stopDrag(e){
+            if(!isDragging) return;
+            isDragging = false;
+            if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+            var finalW = applySidebarWidth(e && e.clientX ? e.clientX : pendingX);
+            resizer.classList.remove('dragging');
+            document.body.classList.remove('resizing-sidebar');
+            try{ localStorage.setItem('lm-docs-sidebar-w', String(finalW)); }catch(err){}
+        }
+        resizer.addEventListener('pointerup', stopDrag);
+        resizer.addEventListener('pointercancel', stopDrag);
+    }
 })();
 </script>
 </body>

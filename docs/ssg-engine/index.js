@@ -500,11 +500,13 @@ export function buildDocsSite(rawOptions = {}) {
     const prefix = depth > 0 ? '../'.repeat(depth) : '';
 
     const navItems = [
-      ...(generateBookIndex ? [{ slug: 'index', title: 'Mục lục', i18nKey: 'index_nav', href: prefix + 'index.html' }] : []),
+      ...(generateBookIndex ? [{ slug: 'index', dir: '', title: 'Mục lục', i18nKey: 'index_nav', href: prefix + 'index.html' }] : []),
       ...prepared.map(nav => {
         const navAbs = path.join(outDir, nav.outRelHtml);
+        const d = toPosix(path.dirname(nav.outRelHtml));
         return {
           slug: nav.slug,
+          dir: d === '.' ? '' : d,
           title: nav.title,
           href: toPosix(path.relative(currentOutDir, navAbs))
         };
@@ -540,16 +542,20 @@ export function buildDocsSite(rawOptions = {}) {
 
   // 2b) Optional Book Table of Contents index.html (--index)
   if (generateBookIndex) {
-    const chapters = renderedList.map(({ item, toc }, idx) => ({
-      num: String(idx + 1).padStart(2, '0'),
-      id: `chapter-${item.slug}`,
-      title: item.title,
-      href: item.outRelHtml,
-      summary: extractSummary(item.rawMd),
-      sections: toc
-        .filter(h => h.level === 2 || h.level === 3)
-        .map(h => ({ level: h.level, text: h.text, href: `${item.outRelHtml}#${h.id}` }))
-    }));
+    const chapters = renderedList.map(({ item, toc }, idx) => {
+      const d = toPosix(path.dirname(item.outRelHtml));
+      return {
+        num: String(idx + 1).padStart(2, '0'),
+        id: `chapter-${item.slug}`,
+        dir: d === '.' ? '' : d,
+        title: item.title,
+        href: item.outRelHtml,
+        summary: extractSummary(item.rawMd),
+        sections: toc
+          .filter(h => h.level === 2 || h.level === 3)
+          .map(h => ({ level: h.level, text: h.text, href: `${item.outRelHtml}#${h.id}` }))
+      };
+    });
 
     const tocItems = chapters.map(ch => ({
       level: 2,
@@ -558,12 +564,16 @@ export function buildDocsSite(rawOptions = {}) {
     }));
 
     const rootNavItems = [
-      { slug: 'index', title: 'Mục lục', i18nKey: 'index_nav', href: 'index.html' },
-      ...prepared.map(nav => ({
-        slug: nav.slug,
-        title: nav.title,
-        href: nav.outRelHtml
-      }))
+      { slug: 'index', dir: '', title: 'Mục lục', i18nKey: 'index_nav', href: 'index.html' },
+      ...prepared.map(nav => {
+        const d = toPosix(path.dirname(nav.outRelHtml));
+        return {
+          slug: nav.slug,
+          dir: d === '.' ? '' : d,
+          title: nav.title,
+          href: nav.outRelHtml
+        };
+      })
     ];
 
     const fullIndexHtml = renderDocPage({
@@ -714,7 +724,7 @@ EXIT CODES (use as workflow conditions)
   0 = success · 1 = no sources / build error · 2 = invalid configuration
 
 EXAMPLES
-  node docs/ssg-engine/index.js --src docs/src --out _site/docs --index --site-url https://scorpioov2.github.io/labmate/
+  node docs/ssg-engine/index.js --src docs/src --out _site/docs --index --site-url https://scorpionov2.github.io/labmate/
   node docs/ssg-engine/index.js docs/src/guide.md -o docs/guide.html
   cat CHANGELOG.md | node docs/ssg-engine/index.js - -o docs/changelog.html
   node docs/ssg-engine/index.js --dry-run -q && echo "BUILD OK"
