@@ -13,7 +13,7 @@ This guide explains how to configure, run, and manage data in **LabMate** across
      - If using the bundled `llm/run_llm.bat`, update `LLAMA_DIR` and `MODELS_DIR` to match your local environment and start the server.
    - **Option B — Cloud Models via Built-in Proxy Gateway (`proxy/`):**
      - Requires **Node.js `18.17+`** (zero `npm install` needed).
-     - Copy `proxy/.env.example` to `proxy/.env`, add your `GEMINI_API_KEY` (or `OPENAI_API_KEY` / compatible provider URL) and optional `PROXY_*` tunnel settings, then run `node proxy/server.js` (default: `http://127.0.0.1:8000/v1`). See [`proxy/README.md`](../proxy/README.md) for full details.
+     - Copy `proxy/.env.example` to `proxy/.env`, add your `GEMINI_API_KEY` (or `OPENAI_API_KEY` / compatible provider URL) and optional `PROXY_*` tunnel settings, then run `node proxy/server.js` (default: `http://127.0.0.1:8000/v1`). See [`proxy/README.md`](https://github.com/ScorpioNov2/labmate/blob/main/proxy/README.md) for full details.
 
 2. **Remote UNIX/Linux/BSD Server:**
    - Accessible over SSH (`port 22` or custom port).
